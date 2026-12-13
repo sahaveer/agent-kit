@@ -1,0 +1,6 @@
+# Copy to tools/denylist.local.txt (gitignored) and list anything that must never be published:
+# your user name, real name, email addresses, self-hosted server IPs or hostnames, private project names,
+# company names. One literal per line, case-insensitive. Lines starting with # are ignored.
+your-windows-username
+you@example.com
+my-private-project

@@ -1,0 +1,4 @@
+#!/bin/sh
+# agent-kit pre-commit: block commits that contain personal data. Enable with tools/install-hooks.ps1.
+if command -v pwsh >/dev/null 2>&1; then PS=pwsh; else PS=powershell.exe; fi
+exec "$PS" -NoProfile -ExecutionPolicy Bypass -File tools/check-public.ps1 -Staged

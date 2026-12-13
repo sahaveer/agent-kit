@@ -1,0 +1,6 @@
+#!/bin/sh
+# agent-kit post-merge: after `git pull`, refresh links, agy stubs and rules blocks with your saved answers.
+# Enabled by bootstrap.ps1 (git config core.hooksPath .githooks). Never prompts; never touches your data files.
+if command -v pwsh >/dev/null 2>&1; then PS=pwsh; else PS=powershell.exe; fi
+"$PS" -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Unattended || echo "agent-kit: install.ps1 refresh failed; run it by hand."
+exit 0

@@ -1,0 +1,70 @@
+{
+  "_comment": "agent-kit user config. Created at <kit home>/config.json by install.ps1 from this file plus your answers, and never committed. Kit home is ~/.agents unless the AGENT_KIT_HOME environment variable is set. Paths may start with ~ (your home folder); relative paths are relative to kit home. Missing keys fall back to this file.",
+  "install": {
+    "_comment": "Saved installer answers. Re-running install.ps1 (or git pull with the post-merge hook) reuses them. Empty apps = auto-detect.",
+    "apps": [],
+    "schedule": true,
+    "connectClaudeMem": false
+  },
+  "workers": {
+    "claude": {
+      "enabled": true,
+      "cli": "claude",
+      "defaultModel": "sonnet",
+      "defaultEffort": "medium",
+      "defaultMode": "acceptEdits"
+    },
+    "codex": {
+      "enabled": true,
+      "cli": "codex",
+      "defaultModel": "gpt-6.2-sol",
+      "defaultEffort": "medium",
+      "defaultSandbox": "workspace-write",
+      "ephemeral": true
+    },
+    "agy": {
+      "enabled": true,
+      "cli": "agy",
+      "defaultModel": "gemini-4-hydrogen-high",
+      "defaultMode": "accept-edits",
+      "showQuotaBeforeRun": true,
+      "lowWeeklyQuotaPercent": 15
+    }
+  },
+  "apps": {
+    "claude": { "skillsDir": "~/.claude/skills", "rulesFile": "~/.claude/CLAUDE.md" },
+    "codex": { "skillsDir": "~/.codex/skills", "rulesFile": "~/.codex/AGENTS.md" },
+    "agy": { "skillsDir": "~/.gemini/config/skills", "rulesFile": "~/.gemini/config/GEMINI.md" }
+  },
+  "paths": {
+    "runs": "runs",
+    "orchestrateData": "orchestrate",
+    "memoryData": "memory"
+  },
+  "memory": {
+    "coreMaxLines": 120,
+    "coreSanityMinLines": 5,
+    "coreSanityMaxLines": 150,
+    "backupsToKeep": 12,
+    "consolidateDays": 7,
+    "exportMaxChars": 60000,
+    "consolidationOrder": ["claude", "codex"],
+    "consolidationModels": {
+      "claude": { "model": "sonnet", "effort": "medium" },
+      "codex": { "model": "gpt-6.2-sol", "effort": "medium" }
+    },
+    "python": "python",
+    "staleObservationDays": 3,
+    "consolidationMaxAgeDays": 10,
+    "claudeMem": {
+      "enabled": false,
+      "dataDir": "~/.claude-mem"
+    }
+  },
+  "schedule": {
+    "taskPrefix": "AgentKit",
+    "healthCheckTime": "09:00",
+    "consolidateDay": "Sunday",
+    "consolidateTime": "10:00"
+  }
+}

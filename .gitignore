@@ -1,0 +1,23 @@
+# agent-kit: user config and data never belong in the repo.
+/config.json
+config/*.json
+!config/agent-kit.example.json
+*.local.*
+tools/denylist.local.txt
+/runs/
+/memory/
+/orchestrate/
+/backups/
+/.test-tmp/
+digests/
+logs/
+.history/
+work/
+*.log
+*.bak
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
