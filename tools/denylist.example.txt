@@ -4,3 +4,5 @@
 your-windows-username
 you@example.com
 my-private-project
+# Allowed literal (removed before matching), e.g. your public repo URL:
+# !github.com/your-github-name/agent-kit

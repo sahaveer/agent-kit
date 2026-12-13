@@ -3,7 +3,7 @@
   One-command setup for agent-kit: clone (or update) the repo, turn on auto-refresh after git pull, run install.ps1.
 .DESCRIPTION
   Paste in PowerShell (review the script first if you prefer: open the URL in a browser):
-    irm https://raw.githubusercontent.com/OWNER/agent-kit/main/bootstrap.ps1 | iex
+    irm https://raw.githubusercontent.com/sahaveer/agent-kit/main/bootstrap.ps1 | iex
 
   Or download it and run with options:
     powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -Dir D:\tools\agent-kit
@@ -25,7 +25,7 @@ param(
     # Every native call below checks $LASTEXITCODE instead.
     $ErrorActionPreference = 'Continue'
     # Filled in when the repository is published. Override with -RepoUrl or AGENT_KIT_REPO.
-    $defaultRepo = 'https://github.com/OWNER/agent-kit.git'
+    $defaultRepo = 'https://github.com/sahaveer/agent-kit.git'
 
     if (-not $RepoUrl) { $RepoUrl = if ($env:AGENT_KIT_REPO) { $env:AGENT_KIT_REPO } else { $defaultRepo } }
     if (-not $Dir -and $env:AGENT_KIT_DIR) { $Dir = $env:AGENT_KIT_DIR }

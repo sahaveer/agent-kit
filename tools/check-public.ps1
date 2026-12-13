@@ -4,7 +4,8 @@
 .DESCRIPTION
   Checks every file git would publish (tracked + untracked, minus .gitignore'd), or only staged content with -Staged.
   Generic patterns: user-profile paths with a real name, email addresses, private IPv4 addresses, token-like strings.
-  Plus a local denylist (tools\denylist.local.txt, gitignored; one literal per line, case-insensitive, # comments).
+  Plus a local denylist (tools\denylist.local.txt, gitignored; one literal per line, case-insensitive, # comments;
+  a line starting with ! is an allowed literal, e.g. !github.com/you/agent-kit, removed from a line before denylist matching).
   Exit code 0 = clean, 1 = findings, 2 = setup error.
 .EXAMPLE
   .\tools\check-public.ps1
@@ -31,9 +32,11 @@ $rules = @(
     @{ name = 'secret assignment'; rx = '(?i)\b(?:api[_-]?key|secret|token|password|passwd)\b\s*[:=]\s*[''"][^''"\s]{12,}[''"]' }
 )
 
-$deny = @()
+$deny = @(); $allow = @()
 if (Test-Path -LiteralPath $Denylist) {
-    $deny = Get-Content -LiteralPath $Denylist | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
+    $entries = Get-Content -LiteralPath $Denylist | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
+    $allow = @($entries | Where-Object { $_.StartsWith('!') } | ForEach-Object { $_.Substring(1) } | Where-Object { $_ })
+    $deny = @($entries | Where-Object { -not $_.StartsWith('!') })
 } else {
     Write-Warning "No denylist at $Denylist. Copy tools\denylist.example.txt to tools\denylist.local.txt and add your own names, emails, hosts."
 }
@@ -62,8 +65,10 @@ try {
             foreach ($r in $rules) {
                 foreach ($m in [regex]::Matches($l, $r.rx)) { $findings += "{0}:{1}: {2}: {3}" -f $f, ($i + 1), $r.name, $m.Value }
             }
+            $ld = $l
+            foreach ($a in $allow) { $ld = [regex]::Replace($ld, [regex]::Escape($a), '', 'IgnoreCase') }
             foreach ($d in $deny) {
-                if ($l.IndexOf($d, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $findings += "{0}:{1}: denylist: {2}" -f $f, ($i + 1), $d }
+                if ($ld.IndexOf($d, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $findings += "{0}:{1}: denylist: {2}" -f $f, ($i + 1), $d }
             }
         }
         foreach ($d in $deny) {

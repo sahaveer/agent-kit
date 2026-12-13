@@ -64,7 +64,7 @@ Don't have the CLIs yet? [docs/INSTALL-CLIS.md](docs/INSTALL-CLIS.md) has the of
 Paste in PowerShell (you can open the URL in a browser first to read the script):
 
 ```powershell
-irm https://raw.githubusercontent.com/OWNER/agent-kit/main/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/sahaveer/agent-kit/main/bootstrap.ps1 | iex
 ```
 
 `bootstrap.ps1` clones the repo (default `~\agent-kit`; it asks), turns on auto-refresh after `git pull`, then runs `install.ps1`, which asks a few questions:
