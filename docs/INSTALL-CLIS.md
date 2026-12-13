@@ -72,6 +72,17 @@ agent-kit on macOS/Linux: **not supported yet**. The skills themselves are plain
 
 agent-kit works without it (core memory, HANDOFF.md and digests still work). With it, every app can search past sessions. Install it as a Claude Code plugin following https://github.com/thedotmack/claude-mem, then run agent-kit's installer with `-ConnectClaudeMem` (or answer yes when asked). It also needs Node.js and Python 3.
 
+## Optional: graphify (code knowledge graph for FEATURES.md)
+
+The orchestrate skill uses graphify to map a project before writing `docs/FEATURES.md` (what the built app does: features, frontend, backend, data, integrations). Without it the orchestrator reads the code directly; with it, mapping is faster and cheaper. If it is missing, the orchestrator explains it and asks before installing.
+
+The PyPI package is `graphifyy` (two y's); the command is `graphify`. Official repo: https://github.com/safishamsi/graphify.
+
+```powershell
+uv tool install graphifyy
+```
+No uv: `pipx install graphifyy`. If `graphify` is not found afterwards, run `uv tool update-shell` and open a new terminal. Then register its skill with your app, for example `graphify install --platform claude` (also `codex`, `antigravity-windows`). Build or refresh a project's code graph with `graphify update .` from the project root (local, no LLM). Output goes to `graphify-out/`.
+
 ## Troubleshooting
 
 - `'<cli>' is not recognized`: open a new terminal; if still missing, add the install folder to your user PATH, or set `workers.<name>.cli` in `~/.agents/config.json` to the full path.

@@ -9,4 +9,4 @@ Branch: <branch> (<ahead/behind>), uncommitted: <files or none>
 
 Next step: <one line>
 Blockers / decisions for user: <none>
-Tried and failed: <approach - why>   (move to docs/CHANGELOG.md when the goal is done)
+Tried and failed: <approach - why>   (short summary; full history is appended to docs/DEVLOG.md)

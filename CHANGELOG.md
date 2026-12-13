@@ -5,6 +5,8 @@ All notable changes are listed here. Dates are YYYY-MM-DD.
 ## Unreleased
 
 ### Added
+- Append-only logs so history survives `HANDOFF.md` being overwritten: per-project `docs/DEVLOG.md` (every attempt, failed or working, and why; template `templates/DEVLOG.md`) and cross-project `KIT/memory/lessons.md` (reusable lessons, searched by tag before similar work; seeded by the installer). Wired into the `orchestrate` and `memory` skills and the global rules block.
+- `docs/FEATURES.md` per project (template `templates/FEATURES.md`): what the built app does, per feature with frontend, backend, data and external services, plus architecture and run/test/deploy. The orchestrator maps the code with graphify (`graphify update .`), explaining and offering to install it if missing; the installer and `docs/INSTALL-CLIS.md` point to it as optional.
 - `orchestrate` skill with headless runners for Codex CLI, agy and Claude Code CLI; run folders per delegated task.
 - `memory` skill: core memory file, optional claude-mem recall, daily health check, weekly consolidation with backup and sanity-check rollback.
 - `lib/AgentKit.psm1`: one shared module for kit home, config (user `config.json` merged over `config/agent-kit.example.json`), CLI resolution, run folders, junctions and marker blocks.

@@ -9,7 +9,7 @@ Part of agent-kit, shared by Claude Code, Codex and agy.
 
 Locations (`KIT` = `$env:AGENT_KIT_HOME` if set, else `~/.agents`):
 - Code (this skill, read-only): `KIT/kit/skills/memory/` (`consolidate-brief.md`, `scripts/`).
-- Your data: `KIT/memory/core.md`, `KIT/memory/digests/`, `KIT/memory/.history/`, `KIT/memory/logs/`.
+- Your data: `KIT/memory/core.md`, `KIT/memory/lessons.md`, `KIT/memory/digests/`, `KIT/memory/.history/`, `KIT/memory/logs/`.
 - Settings: `KIT/config.json` (`memory` and `schedule` sections).
 
 ## Layers (cheapest first)
@@ -17,7 +17,9 @@ Locations (`KIT` = `$env:AGENT_KIT_HOME` if set, else `~/.agents`):
 | Layer | Holds | Where | Loaded |
 |---|---|---|---|
 | Core | Stable user facts, standing preferences | `KIT/memory/core.md` | Every session (global rules import or read it) |
-| Project | Active work, changes, failed attempts | `<project>/HANDOFF.md`, `docs/CHANGELOG.md` | On opening the project |
+| Project | Active work (overwritten) | `<project>/HANDOFF.md`, `docs/CHANGELOG.md` | On opening the project |
+| Project log | Every attempt, failed or working, and why (append-only) | `<project>/docs/DEVLOG.md` | Last ~15 entries on resume |
+| Lessons | Reusable lessons from any project (append-only) | `KIT/memory/lessons.md` | Searched by keyword before similar work |
 | Orchestration | Which worker/model works for what | `KIT/orchestrate/learnings.md` | When routing |
 | Recall (optional) | Everything else, searchable | claude-mem, auto-captured from sessions | Only when searched |
 | Digests | Weekly summaries | `KIT/memory/digests/<YYYY>-W<ww>.md` | Only when asked about a past week |
@@ -29,14 +31,16 @@ Tokens are spent only when text enters context. Load the smallest layer that ans
 - User states a lasting preference or rule -> add a dated bullet to `core.md` "Preferences and decisions". Keep it one line.
 - A decision or lesson worth recalling but not needed every session -> claude-mem `save_memory({text, title, project})` if claude-mem is connected; otherwise a dated line in the project's `HANDOFF.md` or `docs/CHANGELOG.md`.
 - Project progress -> that project's `HANDOFF.md` (see `orchestrate`).
+- An attempt that failed, hit a limit, or worked after others failed -> append to the project's `docs/DEVLOG.md`; if it would help another project, also append to `KIT/memory/lessons.md` (format and rules in `orchestrate` section 8). Never rewrite either file.
 - Never save secrets, tokens, passwords or anything the user asked not to keep.
 
 ## Recall
 
 1. `core.md` is already in context.
-2. Project question -> read `HANDOFF.md` / `CHANGELOG.md`.
-3. Otherwise claude-mem (if connected), three steps: `search({query, project})` for an index -> `timeline({anchor})` around useful hits -> `get_observations({ids})` only for the records you need. Never dump everything.
-4. Say when a memory may be stale; verify files, flags or versions it names before relying on them.
+2. Project question -> read `HANDOFF.md` / `CHANGELOG.md`; "what did we try" -> `docs/DEVLOG.md`.
+3. "Have we solved this before" or starting work that others may have hit (login, auth, a library, CLI or OS quirk) -> search `KIT/memory/lessons.md` by keyword, read only matching entries.
+4. Otherwise claude-mem (if connected), three steps: `search({query, project})` for an index -> `timeline({anchor})` around useful hits -> `get_observations({ids})` only for the records you need. Never dump everything.
+5. Say when a memory may be stale; verify files, flags or versions it names before relying on them.
 
 ## Health
 

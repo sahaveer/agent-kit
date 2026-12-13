@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Use when the user asks to build, stage, resume, or work on a project or multi-part coding task, or to delegate/hand off work to Codex, agy (Gemini), or Claude. The running agent acts as orchestrator - stages the work, picks worker, model and effort per task, writes briefs, dispatches, verifies, keeps HANDOFF.md current, and logs learnings so routing improves.
+description: Use when the user asks to build, stage, resume, or work on a project or multi-part coding task, or to delegate/hand off work to Codex, agy (Gemini), or Claude, or to document what a built app does (docs/FEATURES.md from the code, mapped with graphify). The running agent acts as orchestrator - stages the work, picks worker, model and effort per task, writes briefs, dispatches, verifies, keeps HANDOFF.md current, appends every attempt (failed or working) to the project DEVLOG and reusable lessons to the cross-project lessons file, and logs learnings so routing improves.
 ---
 
 # Orchestrate
@@ -9,10 +9,10 @@ Part of agent-kit, shared by Claude Code, Codex and agy. Whichever app is runnin
 
 Locations (`KIT` = `$env:AGENT_KIT_HOME` if set, else `~/.agents`):
 - Code (this skill, read-only, updated by `git pull` in the agent-kit repo): `KIT/kit/skills/orchestrate/`.
-- Your data (edit these): `KIT/orchestrate/roster.md`, `KIT/orchestrate/learnings.md`.
+- Your data (edit these): `KIT/orchestrate/roster.md`, `KIT/orchestrate/learnings.md`, `KIT/memory/lessons.md` (cross-project lessons, append-only).
 - Settings: `KIT/config.json` (enabled workers, default model/effort, CLI paths).
 - Run folders: `KIT/runs/`.
-- Project handoff template: `KIT/kit/templates/HANDOFF.md`.
+- Project templates: `KIT/kit/templates/HANDOFF.md` (current state, overwritten), `KIT/kit/templates/DEVLOG.md` (history, append-only), `KIT/kit/templates/FEATURES.md` (what the built app does, from the code).
 
 You plan, route, brief, verify and talk to the user. Workers write code. Nothing a worker did is done until you checked it.
 
@@ -27,7 +27,9 @@ Long-term memory (preferences, past decisions, recall across apps) is the `memor
 
 1. Read the project's `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` if present.
 2. Read `HANDOFF.md` (project root, or `docs/HANDOFF.md`). It is the single place for active work. If it exists, continue from it.
-3. `git status -sb`, current branch, upstream. Note unrelated edits and staged work; never discard or restage them.
+3. Read the last ~15 entries of `docs/DEVLOG.md` if present, so you do not retry what already failed.
+4. Search `KIT/memory/lessons.md` for the task's keywords (login, auth, the library, tool or service involved). Read only matching entries. Prefer an approach that worked elsewhere; do not repeat one that failed there unless conditions differ.
+5. `git status -sb`, current branch, upstream. Note unrelated edits and staged work; never discard or restage them.
 
 ## 1. Stage
 
@@ -65,7 +67,7 @@ $s = Join-Path $kit 'kit\skills\orchestrate\scripts'
 
 ## 5. Verify
 
-Read `result.md`, then the real diff, then run the "done means" checks yourself. Outcome: `pass`, `fixed` (you patched small issues), `redo` (correction brief, same or stronger model), `fail` (do it yourself or reroute). Update `HANDOFF.md`.
+Read `result.md`, then the real diff, then run the "done means" checks yourself. Outcome: `pass`, `fixed` (you patched small issues), `redo` (correction brief, same or stronger model), `fail` (do it yourself or reroute). Update `HANDOFF.md` and append to `docs/DEVLOG.md` (section 8).
 
 ## 6. Git
 
@@ -85,11 +87,35 @@ Branch: <branch> (<ahead/behind>), uncommitted: <files or none>
 | # | Task | Worker/model/effort | Status | Run folder |
 Next step: <one line>
 Blockers / decisions for user: <...>
-Tried and failed: <approach - why>   (move to docs/CHANGELOG.md when the goal is done)
+Tried and failed: <approach - why>   (short summary; full history is appended to docs/DEVLOG.md)
 ```
-When the goal is done: add a dated line per change to `docs/CHANGELOG.md` (create if missing; keep reasons and failed attempts brief), then set `HANDOFF.md` to "No active work".
+When the goal is done: add a dated line per change to `docs/CHANGELOG.md` (create if missing), then set `HANDOFF.md` to "No active work". `docs/DEVLOG.md` keeps the full history, so nothing is lost when HANDOFF is overwritten.
 
-## 8. Learn (every delegation)
+## 8. DEVLOG.md (per project) and lessons.md (all projects)
+
+Both are append-only: never overwrite, reorder or trim them; add entries at the bottom. No secrets, tokens, passwords or account details.
+
+`docs/DEVLOG.md` (create from `KIT/kit/templates/DEVLOG.md` if missing) records how the project got here. Append one entry whenever an attempt teaches something, whoever made it (you, a worker, the user):
+- a method tried and failed or hit a limit (quote the decisive error), then what you switched to;
+- the approach that finally worked, with the detail that made it work;
+- a design decision and the rejected alternative.
+Skip routine steps that taught nothing. Workers do not write it; you write it from their result and your verification.
+
+`KIT/memory/lessons.md` is shared by every project. When a DEVLOG entry would save time in a different project (auth or login methods, a library or CLI limitation, an OS quirk, a deploy gotcha, a workaround), also append a lesson there, written so it makes sense without this project's context, with tags for searching. Same lesson seen again: append a short entry that confirms or corrects it and references the earlier date; do not edit the old one.
+
+## 9. FEATURES.md (what the built app does)
+
+When the user asks what the app does, for a features list or app documentation, or when a goal that changed behavior is done, write `docs/FEATURES.md` from the code, using a graphify knowledge graph to map it. Follow these steps in order.
+
+1. Check graphify: run `graphify --version`.
+   - Missing: first teach the user in a few lines. graphify (PyPI package `graphifyy`, official repo safishamsi/graphify) turns a project folder into a knowledge graph: files, functions, classes and how they call each other, grouped into communities. Code is parsed locally with tree-sitter; only docs, papers and images are sent to an LLM, and only on a full build in the assistant. It writes `graphify-out/` with `GRAPH_REPORT.md` (summary, core modules, communities), `graph.json` and `graph.html` (open it in a browser to explore). Then ask before installing. Install with `uv tool install graphifyy` (if `graphify` is not found after, run `uv tool update-shell` and open a new terminal); without uv use `pipx install graphifyy`. Then register the skill for the running app: `graphify install --platform <claude|codex|antigravity-windows>`. User declines: skip to step 3 and map the code by reading it.
+   - Installed but `graphify --version` warns that the skill and package versions differ: tell the user and suggest `uv tool upgrade graphifyy` (or `pip install -U graphifyy` if it was installed with pip). Do not run `graphify install` while the package is older than the skill; it downgrades the skill.
+2. Update the graph from the project root: `graphify update .` (code only, no LLM, no tokens; also builds the first graph). After large deletions or refactors it may refuse to shrink the graph; rerun with `--force`. For a full build that also reads docs and images, the user can run the graphify skill in their assistant (`/graphify .` in Claude Code). Ask the user once whether `graphify-out/` should be committed or added to `.gitignore`; record the answer in `HANDOFF.md`.
+3. Map the app. Read `graphify-out/GRAPH_REPORT.md` (core modules, communities, surprising connections). Use `graphify query "<question>"` and `graphify explain "<node>"` for specific areas. Then confirm against the real code: entry points, routes or endpoints, UI pages and components, data models and migrations, external calls, background jobs, config and env var names. The graph is a map; every claim in FEATURES.md must be checked in the code.
+4. Write `docs/FEATURES.md` from `KIT/kit/templates/FEATURES.md`: overview, one block per user-visible feature (frontend, backend, data, external services, status), architecture (frontend, backend, data, integrations, background work, config, core modules), how to run, test and deploy, and gaps. Overwrite it; it describes the current code. Name env vars and config keys, never their values. A large codebase is a good task for a worker: give it the graph report and this template, then verify its draft yourself.
+5. Append a DEVLOG entry (refresh date, graph size, anything surprising). Tell the user where FEATURES.md and `graphify-out/graph.html` are.
+
+## 10. Learn (every delegation)
 
 Append one entry to `KIT/orchestrate/learnings.md` (template inside). Then:
 - Pattern seen 3+ times -> update the routing table in `roster.md`, note it under "Routing changes".

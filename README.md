@@ -30,7 +30,10 @@ Memory layers, cheapest first:
 | Layer | What | Where | Loaded |
 |---|---|---|---|
 | Core | Stable facts and preferences | `KIT/memory/core.md` | Every session |
-| Project | Active work, failed attempts | `<project>/HANDOFF.md`, `docs/CHANGELOG.md` | When the project is opened |
+| Project | Active work (overwritten) | `<project>/HANDOFF.md`, `docs/CHANGELOG.md` | When the project is opened |
+| Project log | Every attempt, failed or working, and why (append-only) | `<project>/docs/DEVLOG.md` | Last entries on resume |
+| Lessons | Reusable lessons across projects (append-only) | `KIT/memory/lessons.md` | Searched before similar work |
+| Features | What the built app does: features, frontend, backend, data (from the code, via graphify) | `<project>/docs/FEATURES.md`, `graphify-out/` | When asked, or after a goal that changed behavior |
 | Orchestration | Which worker/model works for what | `KIT/orchestrate/learnings.md`, `roster.md` | When routing |
 | Recall (optional) | Everything else, searchable | claude-mem | Only when searched |
 | Digests | Weekly summaries | `KIT/memory/digests/` | Only when asked |
@@ -44,6 +47,7 @@ KIT/
   config.json                 your settings (seeded from config/agent-kit.example.json)
   kit -> <this repo>          junction, so scripts and scheduled tasks have a stable path
   memory/core.md              your core memory (seeded from templates/core.md)
+  memory/lessons.md           cross-project lessons, append-only (seeded from templates/lessons.md)
   memory/digests/ logs/ .history/ work/
   orchestrate/roster.md       your workers and routing table (seeded from templates/roster.md)
   orchestrate/learnings.md    your delegation log

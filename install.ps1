@@ -9,7 +9,7 @@
 
   Steps:
   1. Detects claude / codex / agy.
-  2. Seeds kit home (default ~/.agents): config.json, memory/core.md, orchestrate/roster.md,
+  2. Seeds kit home (default ~/.agents): config.json, memory/core.md, memory/lessons.md, orchestrate/roster.md,
      orchestrate/learnings.md. Existing files are never overwritten.
   3. Links kit home\kit to this repo (directory junction).
   4. Links the skills into each app: junctions for Claude Code and Codex, generated pointer stubs for agy
@@ -129,6 +129,9 @@ if ($missing.Count) {
     foreach ($a in $missing) { Write-Host "    $($labels[$a]): $($installHints[$a])" }
     Write-Host "    Details, macOS/Linux and login steps: $(Join-Path $repo 'docs\INSTALL-CLIS.md')"
 }
+if (-not (Get-Command graphify -ErrorAction SilentlyContinue)) {
+    Write-Host '  Optional: graphify (code knowledge graph, used to write docs\FEATURES.md). Install: uv tool install graphifyy  (or: pipx install graphifyy)'
+}
 $savedApps = @($cfg.install.apps | Where-Object { $_ })
 if (-not $Apps) {
     if ($ask) {
@@ -219,7 +222,8 @@ if ($isGitClone) {
 $seeds = @(
     @{ src = 'templates\core.md'; dst = 'memory\core.md' },
     @{ src = 'templates\roster.md'; dst = 'orchestrate\roster.md' },
-    @{ src = 'templates\learnings.md'; dst = 'orchestrate\learnings.md' }
+    @{ src = 'templates\learnings.md'; dst = 'orchestrate\learnings.md' },
+    @{ src = 'templates\lessons.md'; dst = 'memory\lessons.md' }
 )
 foreach ($s in $seeds) {
     $dst = Join-Path $kit $s.dst
@@ -327,7 +331,7 @@ foreach ($app in $Apps) {
 # ---------------------------------------------------------------- 5. global rules blocks
 $coreFile = Join-Path (Get-AgentKitDataPath Memory $cfg) 'core.md'
 $coreShown = ConvertTo-AgentKitDisplayPath $coreFile
-$orchPara = 'For any project or multi-part coding task, use the `orchestrate` skill (agent-kit). Whichever app is running orchestrates: read the project''s `HANDOFF.md`, route tasks to enabled workers, models and effort per the roster, verify results, keep `HANDOFF.md` current, and log each delegation in the learnings file.'
+$orchPara = 'For any project or multi-part coding task, use the `orchestrate` skill (agent-kit). Whichever app is running orchestrates: read the project''s `HANDOFF.md`, route tasks to enabled workers, models and effort per the roster, verify results, keep `HANDOFF.md` current, append every attempt (failed or working, and why) to the project''s `docs/DEVLOG.md` and reusable lessons to the cross-project `lessons.md`, and log each delegation in the learnings file.'
 if (-not (Test-AgentKitSamePath $kit $defaultKit)) {
     $orchPara += " Kit home is ``$(ConvertTo-AgentKitDisplayPath $kit)`` (not the default ~/.agents)."
 }
