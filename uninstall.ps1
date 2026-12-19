@@ -2,9 +2,10 @@
 .SYNOPSIS
   Remove agent-kit from Claude Code, Codex and agy. Keeps your data unless -RemoveData.
 .DESCRIPTION
-  Removes only what install.ps1 created:
+  Removes agent-kit registrations:
   - skill junctions that point into an agent-kit repo (removed with cmd rmdir; targets untouched)
   - agy pointer stubs (folders holding a .agent-kit marker; only SKILL.md and the marker are deleted)
+  - registered third-party skill junctions and stubs (vendor checkouts and Claude plugins are kept)
   - the <!-- agent-kit:begin --> ... <!-- agent-kit:end --> block in each app's global rules file
   - scheduled tasks whose description mentions agent-kit
   - the kit home\kit junction
@@ -71,6 +72,36 @@ foreach ($app in 'claude', 'codex', 'agy') {
         } elseif (Test-Path -LiteralPath $dst) { $script:kept += "$dst (not from agent-kit)" }
     }
 }
+
+# Recommended skills can also be installed outside the configured user skill directories.
+$vendor = Join-Path $kit 'vendor'
+$vendorLock = Join-Path $vendor 'vendor.lock.json'
+if (Test-Path -LiteralPath $vendorLock -PathType Leaf) {
+    $records = Get-Content -LiteralPath $vendorLock -Raw | ConvertFrom-Json
+    foreach ($link in ($records | ForEach-Object { $_.links })) {
+        if (-not $link.path -or -not $link.target -or
+            -not [IO.Path]::GetFullPath($link.target).StartsWith($vendor + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $dst = $link.path
+        $target = Get-AgentKitLinkTarget $dst
+        if (Test-AgentKitSamePath $target $link.target) {
+            Step $dst 'Remove recommended skill junction' { Remove-AgentKitJunction $dst }
+        } elseif ($null -eq $target -and $link.app -eq 'agy') {
+            $marker = Join-Path $dst '.agent-kit'
+            if ((Test-Path -LiteralPath $marker -PathType Leaf) -and
+                [IO.File]::ReadAllText($marker) -ceq "agent-kit vendor stub`n$($link.target)`n") {
+                Step $dst 'Remove recommended agy pointer stub' {
+                    Remove-Item -LiteralPath (Join-Path $dst 'SKILL.md') -Force -ErrorAction SilentlyContinue
+                    Remove-Item -LiteralPath $marker -Force
+                    if (-not (Get-ChildItem -LiteralPath $dst -Force)) { Remove-Item -LiteralPath $dst -Force }
+                    else { $script:kept += "$dst (has other files; left in place)" }
+                }
+            }
+        }
+    }
+}
+Note 'Claude plugins can be uninstalled manually:'
+$catalog = Get-Content -LiteralPath (Join-Path $repo 'config\skills.json') -Raw | ConvertFrom-Json
+$catalog | Where-Object method -eq 'plugin' | ForEach-Object { Note "claude plugin uninstall $($_.pluginId) --scope user" }
 
 # 2. rules blocks
 foreach ($app in 'claude', 'codex', 'agy') {

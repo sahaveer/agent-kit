@@ -99,6 +99,20 @@ git config core.hooksPath .githooks                             # optional: auto
 2. Check `~/.agents/orchestrate/roster.md` (model ids, routing table). Model ids change often; verify them with `codex debug models`, `agy models`, `claude --help`.
 3. Open Claude Code, Codex or agy **in any project folder** and ask for what you want built. The skills are installed per user, not per project, so nothing needs setting up in each project. The app you talk to orchestrates; workers run in that project; it keeps `HANDOFF.md` there so any app can resume.
 
+### Recommended skills
+
+Interactive setup offers to install Caveman, Superpowers and Humanizer together. See the [skill catalog](docs/SKILLS.md) for background and [install-skills.ps1](tools/install-skills.ps1) for the installable entries.
+
+```powershell
+.\tools\install-skills.ps1 -List
+.\tools\install-skills.ps1 -Tier research -DryRun
+.\tools\install-skills.ps1 -Tier research
+.\tools\install-skills.ps1 -Ids viral-content -Project .
+.\tools\install-skills.ps1 -Update
+```
+
+Read third-party skills before using them. Checkouts and their recorded revisions live under `KIT/vendor`. `-Update` fast-forwards existing checkouts. Project-scoped skills link into the project's Claude skills folder.
+
 ### Updating
 
 `git pull` in the code folder. With auto-refresh on, the `post-merge` hook re-runs `install.ps1 -Unattended` with your saved answers. Without it, run `install.ps1` again. If you move the code folder, run `install.ps1` from the new place; it repoints every link.

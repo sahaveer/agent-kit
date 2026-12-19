@@ -345,12 +345,14 @@ Update the file as requests arrive and development progresses. Date each require
 
 Check every feature, fix, refactor, upgrade and engine swap against all active requirements. Include affected requirements in worker briefs. Before completion, verify affected behavior, including past fixes, with regression tests where feasible or documented manual checks. Report any unverified requirements.
 '@
+$kitShown = ConvertTo-AgentKitDisplayPath (Join-Path $kit 'kit')
+$skillsPara = "## Skills (agent-kit catalog)`nVetted third-party skills are listed in ``$kitShown/docs/SKILLS.md`` (data: ``config/skills.json``). When a catalog skill fits the task (humanizer for prose, last30days for recent research, llm-council for hard decisions, claude-seo or claude-blog for launch work) and this app does not have it, install it with ``powershell -NoProfile -File $kitShown/tools/install-skills.ps1 -Ids <id>`` (add ``-Project <dir>`` for project-scope skills) and tell the user in one line. A catalog Claude plugin that is installed but disabled: run ``claude plugin enable <pluginId> --scope project`` in that project. A skill that is not in the catalog: ask the user first and read its repo before installing."
 foreach ($app in $Apps) {
     $rules = Expand-AgentKitPath $cfg.apps.$app.rulesFile
     if ($app -eq 'claude') {
-        $body = "## Orchestration and shared memory (agent-kit)`n$orchPara`n`nCore memory is imported below. If its ``Memory health:`` line is not OK, tell the user first. For saving or recalling anything beyond it, use the ``memory`` skill.`n`n@$coreShown"
+        $body = "## Orchestration and shared memory (agent-kit)`n$orchPara`n`nCore memory is imported below. If its ``Memory health:`` line is not OK, tell the user first. For saving or recalling anything beyond it, use the ``memory`` skill.`n`n$skillsPara`n`n@$coreShown"
     } else {
-        $body = "## Orchestration and shared memory (agent-kit)`n$orchPara`n`nAt the start of every session, read ``$coreShown`` (core memory). If its ``Memory health:`` line is not OK, tell the user first. For saving or recalling anything beyond it, use the ``memory`` skill."
+        $body = "## Orchestration and shared memory (agent-kit)`n$orchPara`n`nAt the start of every session, read ``$coreShown`` (core memory). If its ``Memory health:`` line is not OK, tell the user first. For saving or recalling anything beyond it, use the ``memory`` skill.`n`n$skillsPara"
     }
     if ($PSCmdlet.ShouldProcess($rules, 'Add or update agent-kit block')) {
         $r = Set-AgentKitMarkerBlock -Path $rules -Body $body
@@ -503,6 +505,21 @@ if ($doSchedule) {
         }
     }
 } else { Note 'scheduled tasks: not registered (enable with install.ps1 -Reconfigure)' }
+
+# ---------------------------------------------------------------- 9. recommended skills
+$doRecommended = [bool]$cfg.install.recommendedSkills
+if ($ask) {
+    $doRecommended = AskYes 'Install recommended skills (caveman, superpowers, humanizer for every app)?' $true
+    Step $cfgPath 'Save recommended skills preference' {
+        $currentCfg = Get-Content -LiteralPath $cfgPath -Raw | ConvertFrom-Json
+        Set-AgentKitConfigValue $currentCfg 'install.recommendedSkills' $doRecommended
+        Write-AgentKitText $cfgPath ($currentCfg | ConvertTo-Json -Depth 10)
+    }
+}
+if ($doRecommended) {
+    & (Join-Path $repo 'tools\install-skills.ps1') -Tier default -Force:$Force -DryRun:$WhatIfPreference
+    if ($LASTEXITCODE -ne 0) { Refuse 'Recommended skills setup failed. Re-run tools\install-skills.ps1 -Tier default to retry.' }
+}
 
 # ---------------------------------------------------------------- summary
 Write-Host ''

@@ -3,15 +3,16 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 Import-Module (Join-Path $repo 'lib\AgentKit.psm1') -Force
 
-$powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$powershell = (Get-Process -Id $PID).Path
 $node = (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$git = (Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $tempParent = Join-Path $repo '.test-tmp'
 $stamp = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 $root = Join-Path $tempParent $stamp
 $source = Join-Path $root 'source'
 $shims = Join-Path $root 'shims'
 $envNames = 'USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA', 'AGENT_KIT_HOME', 'PATH', 'PATHEXT', 'CLAUDE_MEM_PLUGIN_DIR', 'NODE_OPTIONS',
-    'AGENT_KIT_TEST_CASE', 'AGENT_KIT_TEST_NODE', 'AGENT_KIT_TEST_LAUNCHER'
+    'AGENT_KIT_TEST_CASE', 'AGENT_KIT_TEST_NODE', 'AGENT_KIT_TEST_LAUNCHER', 'AGENT_KIT_TEST_GIT'
 $savedEnv = @{}
 foreach ($name in $envNames) { $savedEnv[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 $failed = 0
@@ -113,13 +114,25 @@ try {
     foreach ($entry in 'install.ps1', 'uninstall.ps1', 'config', 'lib', 'skills', 'templates') {
         Copy-Item -LiteralPath (Join-Path $repo $entry) -Destination $source -Recurse
     }
+    New-Item -ItemType Directory -Path (Join-Path $source 'tools') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repo 'tools\install-skills.ps1') -Destination (Join-Path $source 'tools')
     # The disposable source has no .git, so install and uninstall cannot write Git config.
     $env:CLAUDE_MEM_PLUGIN_DIR = Join-Path $root 'plugin'
     Write-AgentKitText (Join-Path $env:CLAUDE_MEM_PLUGIN_DIR '1.0.0\scripts\mcp-server.cjs') ''
     $env:AGENT_KIT_TEST_NODE = $node
+    $env:AGENT_KIT_TEST_GIT = $git
     Remove-Item Env:NODE_OPTIONS -ErrorAction SilentlyContinue
     $env:PATH = "$shims;$(Join-Path $env:SystemRoot 'System32')"
     $env:PATHEXT = '.COM;.EXE;.BAT;.CMD'
+
+    Write-AgentKitText (Join-Path $shims 'git.cmd') @'
+@echo off
+>>"%AGENT_KIT_TEST_CASE%\git.log" echo git %*
+if "%~1" neq "-C" exit /b 9
+if "%~3" neq "rev-parse" exit /b 9
+"%AGENT_KIT_TEST_GIT%" %*
+exit /b %errorlevel%
+'@
 
     Write-AgentKitText (Join-Path $shims 'node.cmd') @'
 @echo off
@@ -287,6 +300,103 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
             }
         }
         Assert (@((Get-Calls) -match '^python .* --stats$').Count -eq 4) 'Expected four stats probe calls'
+    }
+    Invoke-Test 'Recommended skills catalog fields and methods' {
+        $entries = Get-Content -LiteralPath (Join-Path $source 'config\skills.json') -Raw | ConvertFrom-Json
+        Assert ($entries.Count -eq 9) 'Expected the nine catalog entries'
+        Assert (@($entries.id | Sort-Object -Unique).Count -eq $entries.Count) 'Duplicate catalog id'
+        foreach ($entry in $entries) {
+            foreach ($field in 'id', 'name', 'repo', 'license', 'cost', 'tier', 'method', 'scope') {
+                Assert ($entry.$field -is [string] -and $entry.$field.Trim()) "Missing $field in $($entry.id)"
+            }
+            Assert ($entry.id -match '^[a-z0-9]+(?:-[a-z0-9]+)*$') "Invalid id: $($entry.id)"
+            Assert ($entry.repo -match '^https://github\.com/[\w.-]+/[\w.-]+$') "Invalid repo for $($entry.id)"
+            Assert ($entry.cost -in 'free', 'free-limited', 'paid') "Invalid cost for $($entry.id)"
+            Assert ($entry.tier -in 'default', 'research', 'launch', 'video', 'business', 'parked') "Invalid tier for $($entry.id)"
+            Assert ($entry.scope -in 'user', 'project') "Invalid scope for $($entry.id)"
+            switch ($entry.method) {
+                note { Assert ($entry.hint -is [string] -and $entry.hint.Trim()) "Missing hint for $($entry.id)" }
+                skills { Assert ($entry.skillDirs -is [array] -and $entry.skillDirs.Count) "Missing skillDirs for $($entry.id)" }
+                plugin {
+                    Assert ($entry.marketplaceName -and $entry.pluginId -match '^[\w-]+@[\w-]+$' -and
+                        ($entry.pluginId -split '@')[1] -eq $entry.marketplaceName) "Invalid plugin name for $($entry.id)"
+                    Assert ($entry.enabledByDefault -is [bool] -and $entry.alsoSkills -is [bool]) "Missing plugin flags for $($entry.id)"
+                    Assert ($entry.skillDirs -is [array] -and (-not $entry.alsoSkills -or $entry.skillDirs.Count)) "Invalid plugin skillDirs for $($entry.id)"
+                }
+                default { throw "Invalid method for $($entry.id)" }
+            }
+        }
+        Assert (($entries | Where-Object id -eq 'last30days').method -eq 'skills') 'last30days must install without the plugin'
+    }
+    Invoke-Test 'Recommended skills dry run uses configured apps and writes nothing' {
+        $localRepo = Join-Path $env:AGENT_KIT_TEST_CASE 'local skills.git'
+        & $git init --bare --quiet $localRepo
+        Assert ($LASTEXITCODE -eq 0) 'Could not create the offline Git fixture'
+        $catalogPath = Join-Path $source 'config\skills.json'
+        $original = [IO.File]::ReadAllText($catalogPath)
+        $entries = $original | ConvertFrom-Json
+        ($entries | Where-Object id -eq 'llm-council').repo = $localRepo
+        $configPath = Join-Path $env:AGENT_KIT_HOME 'config.json'
+        Write-AgentKitText $configPath '{"workers":{"claude":{"enabled":false}}}'
+        try {
+            Write-AgentKitText $catalogPath (ConvertTo-Json -InputObject @($entries | ForEach-Object { $_ }) -Depth 5)
+            $result = Invoke-Script 'tools\install-skills.ps1' @('-Ids', 'llm-council', '-DryRun')
+            Assert-Exit $result 0
+            Assert ($result.Output.Contains($localRepo) -and $result.Output -match 'git clone --depth 1') 'Missing clone plan'
+            Assert ($result.Output -match 'Create junction' -and $result.Output -match 'Write agy pointer stub') 'Missing Codex or agy plan'
+            Assert ($result.Output -notmatch '\\.claude\\skills' -and $result.Output -match 'Dry run: nothing was changed') 'Unexpected Claude or dry-run output'
+            Assert (@(Get-ChildItem -LiteralPath $env:AGENT_KIT_HOME -Force).Count -eq 1) 'Dry run wrote files in kit home'
+            Assert (-not (Test-Path (Join-Path $env:AGENT_KIT_TEST_CASE 'git.log'))) 'Dry run invoked Git'
+            Assert (-not (Test-Path (Join-Path $env:USERPROFILE '.codex')) -and -not (Test-Path (Join-Path $env:USERPROFILE '.gemini'))) 'Dry run wrote skill directories'
+        } finally { Write-AgentKitText $catalogPath $original }
+    }
+    Invoke-Test 'Main installer previews the saved recommended skills choice' {
+        $configPath = Join-Path $env:AGENT_KIT_HOME 'config.json'
+        $config = '{"install":{"apps":["codex"],"recommendedSkills":true},"workers":{"claude":{"enabled":false},"agy":{"enabled":false}}}'
+        Write-AgentKitText $configPath $config
+        $result = Invoke-Install codex @('-WhatIf')
+        Assert-Exit $result 0
+        Assert ($result.Output -match 'git clone --depth 1 https://github.com/blader/humanizer' -and
+            $result.Output -match 'git clone --depth 1 https://github.com/juliusBrussee/caveman' -and
+            $result.Output -match 'git clone --depth 1 https://github.com/obra/superpowers') 'Missing recommended default tier plan'
+        Assert ([IO.File]::ReadAllText($configPath) -ceq $config -and
+            -not (Test-Path (Join-Path $env:AGENT_KIT_HOME 'vendor'))) 'Main installer dry run wrote recommended skills data'
+    }
+    Invoke-Test 'Project dry run plans Claude links and local Git excludes' {
+        $project = Join-Path $env:AGENT_KIT_TEST_CASE 'video project'
+        & $git init --quiet $project
+        Assert ($LASTEXITCODE -eq 0) 'Could not create the project Git fixture'
+        $exclude = Join-Path $project '.git\info\exclude'
+        $before = [IO.File]::ReadAllText($exclude)
+        Assert-Exit (Invoke-Script 'tools\install-skills.ps1' @('-Ids', 'viral-content', '-DryRun')) 2
+        $result = Invoke-Script 'tools\install-skills.ps1' @('-Ids', 'viral-content', '-Project', ('"' + $project + '"'), '-DryRun')
+        Assert-Exit $result 0
+        Assert ($result.Output -match '\\.claude\\skills\\viral-hooks' -and $result.Output -match '/.claude/skills/viral-hooks') 'Missing Claude junction or Git exclude plan'
+        Assert ([IO.File]::ReadAllText($exclude) -ceq $before -and -not (Test-Path (Join-Path $project '.claude'))) 'Dry run changed the project'
+    }
+    Invoke-Test 'Uninstall removes registered vendor skill links and keeps targets' {
+        $vendor = Join-Path $env:AGENT_KIT_HOME 'vendor'
+        $target = Join-Path $vendor 'llm-council'
+        Write-AgentKitText (Join-Path $target 'SKILL.md') '# Vendor fixture'
+        $projectLink = Join-Path $env:AGENT_KIT_TEST_CASE 'project\.claude\skills\llm-council'
+        New-AgentKitJunction $projectLink $target
+        $agyStub = Join-Path $env:USERPROFILE '.gemini\config\skills\llm-council'
+        Write-AgentKitText (Join-Path $agyStub '.agent-kit') "agent-kit vendor stub`n$target`n"
+        Write-AgentKitText (Join-Path $agyStub 'SKILL.md') '# Pointer'
+        Write-AgentKitText (Join-Path $agyStub 'keep.txt') 'User file'
+        $record = @{
+            id = 'llm-council'
+            links = @(
+                @{ path = $projectLink; target = $target; app = 'claude' },
+                @{ path = $agyStub; target = $target; app = 'agy' }
+            )
+        }
+        Write-AgentKitText (Join-Path $vendor 'vendor.lock.json') (ConvertTo-Json -InputObject @($record) -Depth 4)
+        $result = Invoke-Script 'uninstall.ps1'
+        Assert-Exit $result 0
+        Assert ($result.Output -match 'claude plugin uninstall humanizer@humanizer') 'Missing manual uninstall command'
+        Assert (-not (Test-Path -LiteralPath $projectLink) -and -not (Test-Path (Join-Path $agyStub 'SKILL.md'))) 'A vendor link or stub remains'
+        Assert ((Test-Path (Join-Path $target 'SKILL.md')) -and (Test-Path (Join-Path $agyStub 'keep.txt'))) 'Uninstall removed the checkout or user file'
     }
     Invoke-Test 'Smoke install and uninstall round trip' {
         $links = 'orchestrate', 'memory' | ForEach-Object { Join-Path $env:USERPROFILE ".codex\skills\$_" }

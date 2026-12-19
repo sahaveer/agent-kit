@@ -4,7 +4,8 @@
     "_comment": "Saved installer answers. Re-running install.ps1 (or git pull with the post-merge hook) reuses them. Empty apps = auto-detect.",
     "apps": [],
     "schedule": true,
-    "connectClaudeMem": false
+    "connectClaudeMem": false,
+    "recommendedSkills": false
   },
   "workers": {
     "claude": {

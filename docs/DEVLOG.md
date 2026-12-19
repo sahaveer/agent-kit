@@ -39,5 +39,20 @@ If the lesson would help other projects, also append it to the cross-project les
 - Next: kept. Writes outside accept-edits, commands, web and MCP still need their own rules.
 - Tags: agy, headless, permissions, read_file, windows
 
+### 2026-12-15 | claude (orchestrator) + codex | recommended skills installer
+- Tried: Codex gpt-6.2-sol/medium built `config/skills.json` and `tools/install-skills.ps1` (plugin, skills and note methods; vendor clones in KIT/vendor with vendor.lock.json; project scope via .claude/skills plus .git/info/exclude). Tests passed first run.
+- Result: fixed by orchestrator. Two bugs on the first real run: `powershell -File ... -Ids a,b` arrives as one string (now split on commas), and the origin check compared `https://github.com/x/y.git` to `https://github.com/x/y` (now ignores a trailing `.git` and `/`).
+- Decisions: last30days installed as a skill, not a plugin, because the plugin adds a Stop hook that runs python3 every turn. claude-seo, claude-blog and hormozi-skills are Claude plugins installed disabled, enabled per project with `--scope project`, because claude-seo hooks every Read/Edit/Grep. Plugins are added from the reviewed local vendor clone (`claude plugin marketplace add <path>`) so the installed code is the code that was read.
+- Tags: skills, plugins, installer, powershell-5.1, junctions, claude-plugin-cli
+
+### 2026-12-15 | claude (orchestrator) | skills for every app + self-install rule
+- Tried: caveman and superpowers moved from `note` to `plugin` entries with `alsoSkills` and `marketplaceSource` (their Claude marketplaces are `juliusBrussee/caveman` and `anthropics/claude-plugins-official`, not the vendor clone), so Codex gets junctions and agy gets stubs. install.ps1 rules block now tells every app to check `docs/SKILLS.md` and run `install-skills.ps1 -Ids <id>` when a catalog skill is missing.
+- Result: worked after one regression. The new rules code reused `$kitCode`, which install.ps1 already uses for the kit code path; the claude-mem launcher and scheduled task paths became `~\.agents\...`. Five F1 tests caught it; a real `install.ps1 -Unattended -Yes` run had already re-registered both AgentKit scheduled tasks with `~` paths. Renamed to `$kitShown`, re-ran the installer, tasks verified with full paths.
+- Also: Invoke-Tool now stringifies native stderr per line, so PowerShell 5.1 no longer prints NativeCommandError blocks for `git clone` progress.
+- Tags: powershell, variable-collision, scheduled-tasks, skills, installer
+
 ### 2026-12-19 | Codex | Preserve project requirements
 Updated the shared installer paragraph and orchestrate workflow. Inserted the same rule into existing managed blocks to avoid rerunning unrelated installation steps. PowerShell parsing, three installed text checks, workflow inspection and targeted diff checks passed.
+
+### 2026-12-19 | Codex | Catalog release review
+Corrected two setup descriptions to match the three default skills. The sandbox blocked PowerShell script authorization. The approved offline run passed all 14 checks, including install and uninstall.

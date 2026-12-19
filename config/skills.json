@@ -1,0 +1,162 @@
+[
+  {
+    "id": "caveman",
+    "name": "Caveman",
+    "repo": "https://github.com/juliusBrussee/caveman",
+    "license": "MIT (skill)",
+    "cost": "free",
+    "tier": "default",
+    "scope": "user",
+    "method": "plugin",
+    "pluginId": "caveman@caveman",
+    "marketplaceName": "caveman",
+    "marketplaceSource": "juliusBrussee/caveman",
+    "enabledByDefault": true,
+    "alsoSkills": true,
+    "skillDirs": [
+      "skills/caveman",
+      "skills/caveman-commit",
+      "skills/caveman-review",
+      "skills/caveman-compress",
+      "skills/caveman-help"
+    ]
+  },
+  {
+    "id": "superpowers",
+    "name": "Superpowers",
+    "repo": "https://github.com/obra/superpowers",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "default",
+    "scope": "user",
+    "method": "plugin",
+    "pluginId": "superpowers@claude-plugins-official",
+    "marketplaceName": "claude-plugins-official",
+    "marketplaceSource": "anthropics/claude-plugins-official",
+    "enabledByDefault": true,
+    "alsoSkills": true,
+    "skillDirs": [
+      "skills/brainstorming",
+      "skills/dispatching-parallel-agents",
+      "skills/executing-plans",
+      "skills/finishing-a-development-branch",
+      "skills/receiving-code-review",
+      "skills/requesting-code-review",
+      "skills/subagent-driven-development",
+      "skills/systematic-debugging",
+      "skills/test-driven-development",
+      "skills/using-git-worktrees",
+      "skills/using-superpowers",
+      "skills/verification-before-completion",
+      "skills/writing-plans",
+      "skills/writing-skills"
+    ]
+  },
+  {
+    "id": "humanizer",
+    "name": "Humanizer",
+    "repo": "https://github.com/blader/humanizer",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "default",
+    "scope": "user",
+    "method": "plugin",
+    "marketplaceName": "humanizer",
+    "pluginId": "humanizer@humanizer",
+    "enabledByDefault": true,
+    "alsoSkills": true,
+    "skillDirs": [
+      "."
+    ]
+  },
+  {
+    "id": "last30days",
+    "name": "Last30Days",
+    "repo": "https://github.com/mvanhorn/last30days-skill",
+    "license": "MIT",
+    "cost": "free-limited",
+    "tier": "research",
+    "scope": "user",
+    "method": "skills",
+    "skillDirs": [
+      "skills/last30days"
+    ]
+  },
+  {
+    "id": "llm-council",
+    "name": "LLM Council",
+    "repo": "https://github.com/tenfoldmarc/llm-council-skill",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "business",
+    "scope": "user",
+    "method": "skills",
+    "skillDirs": [
+      "."
+    ]
+  },
+  {
+    "id": "claude-seo",
+    "name": "Claude SEO",
+    "repo": "https://github.com/AgriciDaniel/claude-seo",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "launch",
+    "scope": "user",
+    "method": "plugin",
+    "marketplaceName": "agricidaniel-claude-seo",
+    "pluginId": "claude-seo@agricidaniel-claude-seo",
+    "enabledByDefault": false,
+    "alsoSkills": false,
+    "skillDirs": []
+  },
+  {
+    "id": "claude-blog",
+    "name": "Claude Blog",
+    "repo": "https://github.com/AgriciDaniel/claude-blog",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "launch",
+    "scope": "user",
+    "method": "plugin",
+    "marketplaceName": "agricidaniel-blog",
+    "pluginId": "claude-blog@agricidaniel-blog",
+    "enabledByDefault": false,
+    "alsoSkills": false,
+    "skillDirs": []
+  },
+  {
+    "id": "hormozi-skills",
+    "name": "Hormozi Skills",
+    "repo": "https://github.com/alexsmedile/hormozi-skills",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "business",
+    "scope": "user",
+    "method": "plugin",
+    "marketplaceName": "hormozi-skills",
+    "pluginId": "hormozi-skills@hormozi-skills",
+    "enabledByDefault": false,
+    "alsoSkills": false,
+    "skillDirs": []
+  },
+  {
+    "id": "viral-content",
+    "name": "Vyral Content Skills",
+    "repo": "https://github.com/vyralcontent/content-skills",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "video",
+    "scope": "project",
+    "method": "skills",
+    "skillDirs": [
+      "skills/viral-hooks",
+      "skills/viral-short-form",
+      "skills/viral-short-form-ideas",
+      "skills/viral-captions-and-ctas",
+      "skills/viral-youtube-shorts",
+      "skills/viral-instagram-reels",
+      "skills/viral-tiktok-content"
+    ]
+  }
+]
