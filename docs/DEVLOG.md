@@ -38,3 +38,6 @@ If the lesson would help other projects, also append it to the cross-project les
 - Why: accept-edits probe "read README.md, reply with first line" returned `# agent-kit`, exit 0, no files changed.
 - Next: kept. Writes outside accept-edits, commands, web and MCP still need their own rules.
 - Tags: agy, headless, permissions, read_file, windows
+
+### 2026-12-19 | Codex | Preserve project requirements
+Updated the shared installer paragraph and orchestrate workflow. Inserted the same rule into existing managed blocks to avoid rerunning unrelated installation steps. PowerShell parsing, three installed text checks, workflow inspection and targeted diff checks passed.

@@ -335,6 +335,16 @@ $orchPara = 'For any project or multi-part coding task, use the `orchestrate` sk
 if (-not (Test-AgentKitSamePath $kit $defaultKit)) {
     $orchPara += " Kit home is ``$(ConvertTo-AgentKitDisplayPath $kit)`` (not the default ~/.agents)."
 }
+$orchPara += @'
+
+
+## Project requirements and regression checks
+At project start, record the initial instructions in `docs/REQUIREMENTS.md` before coding. Read it on resume and before every change. If missing, create it from confirmed requests, existing specifications and documented corrections. Link authoritative specs and flag uncertainties.
+
+Update the file as requests arrive and development progresses. Date each requirement or correction, describe the expected behavior and how to check it, and record implementation status and test references. Preserve the original history. Only explicit user direction can supersede a requirement. Link its replacement and ask before proceeding with a conflicting change if intent is unclear.
+
+Check every feature, fix, refactor, upgrade and engine swap against all active requirements. Include affected requirements in worker briefs. Before completion, verify affected behavior, including past fixes, with regression tests where feasible or documented manual checks. Report any unverified requirements.
+'@
 foreach ($app in $Apps) {
     $rules = Expand-AgentKitPath $cfg.apps.$app.rulesFile
     if ($app -eq 'claude') {

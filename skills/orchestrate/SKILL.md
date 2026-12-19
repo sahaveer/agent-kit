@@ -31,6 +31,14 @@ Long-term memory (preferences, past decisions, recall across apps) is the `memor
 4. Search `KIT/memory/lessons.md` for the task's keywords (login, auth, the library, tool or service involved). Read only matching entries. Prefer an approach that worked elsewhere; do not repeat one that failed there unless conditions differ.
 5. `git status -sb`, current branch, upstream. Note unrelated edits and staged work; never discard or restage them.
 
+### Project requirements
+
+Read `docs/REQUIREMENTS.md` before planning and before every change. Create it at project intake from the initial instructions. For existing projects, recover confirmed requirements and previous corrections from specs, requests and DEVLOG, linking sources and marking open questions. Keep it across handoffs.
+
+Record each new request or correction when received, with date, expected behavior, acceptance check and status. Update status and test references as work progresses. Keep superseded entries with a dated link to the user-directed replacement. Resolve ambiguous conflicts with the user before changing the affected behavior.
+
+Compare the plan against all active requirements. Put affected entries in each worker brief and verify them before completion. Add or run regression tests where feasible, otherwise document manual checks and flag gaps. For example, when replacing a transcription engine, replay cases that exposed earlier transcript errors and check the corrected output against the same expectations.
+
 ## 1. Stage
 
 1. Split the work into tasks: one outcome each, files/area touched, how to verify.
