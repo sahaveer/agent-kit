@@ -56,3 +56,12 @@ Updated the shared installer paragraph and orchestrate workflow. Inserted the sa
 
 ### 2026-12-19 | Codex | Catalog release review
 Corrected two setup descriptions to match the three default skills. The sandbox blocked PowerShell script authorization. The approved offline run passed all 14 checks, including install and uninstall.
+
+### 2026-12-19 | Project discovery
+Sandbox blocked GitHub. Approved CLI access confirmed metadata changes. Cloudveer sitemap and URL returned HTTP 200. Search Console reported successful crawl without indexing.
+
+### 2026-12-20 | claude | grill-me added to the skill catalog
+- Tried: catalog entry `grill-me` from `mattpocock/skills` (MIT, pinned at 6634aff in vendor.lock.json), installed with `tools/install-skills.ps1 -Ids grill-me`.
+- Result: worked. Files resolve in Claude, Codex and agy. The catalog test failed first because it hardcodes the entry count (now 10).
+- Decisions: install only `grill-me` and `grilling`. `grill-me` only calls `grilling`, so both are required. The rest of the repo overlaps superpowers.
+- Tags: skills, catalog, grill-me

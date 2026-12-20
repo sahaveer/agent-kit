@@ -303,7 +303,7 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
     }
     Invoke-Test 'Recommended skills catalog fields and methods' {
         $entries = Get-Content -LiteralPath (Join-Path $source 'config\skills.json') -Raw | ConvertFrom-Json
-        Assert ($entries.Count -eq 9) 'Expected the nine catalog entries'
+        Assert ($entries.Count -eq 10) 'Expected the ten catalog entries'
         Assert (@($entries.id | Sort-Object -Unique).Count -eq $entries.Count) 'Duplicate catalog id'
         foreach ($entry in $entries) {
             foreach ($field in 'id', 'name', 'repo', 'license', 'cost', 'tier', 'method', 'scope') {

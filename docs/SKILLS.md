@@ -11,7 +11,7 @@ Install with `tools/install-skills.ps1` (`-List` shows the catalog in `config/sk
 | Placement | Skills | How |
 |---|---|---|
 | Every app, every project (agent-kit default tier, offered by `install.ps1`) | caveman, superpowers, humanizer | Claude plugins, plus skill junctions for Codex and pointer stubs for agy. Every app's global rules tell it to install a missing catalog skill with `tools/install-skills.ps1 -Ids <id>` |
-| Every app, on demand (research and decisions) | last30days, llm-council | Skill junctions for Claude and Codex, stubs for agy. last30days is installed as a skill, not a plugin, to skip its per-turn Stop hook |
+| Every app, on demand (research and decisions) | last30days, llm-council, grill-me | Skill junctions for Claude and Codex, stubs for agy. last30days is installed as a skill, not a plugin, to skip its per-turn Stop hook |
 | Product launch and websites | claude-seo, claude-blog, hormozi-skills | Claude plugins installed **disabled**. Turn on inside a project with `claude plugin enable <pluginId> --scope project`. claude-seo runs a hook on every Read/Edit/Grep while enabled |
 | Video projects | HyperFrames, Remotion, viral-content (opt-in) | viral-content is project scope: `install-skills.ps1 -Ids viral-content -Project <dir>`. Skip it where a project already has hook and caption skills |
 | Content publishing | Postiz (self-hosted), n8n | Server installs, not skills. Postiz pairs with a publishing app; n8n is parked |
@@ -74,6 +74,7 @@ Use for content work: DataForSEO or Open SEO for title, description and tag keyw
 | Skill | Repo | Notes |
 |---|---|---|
 | LLM Council | `tenfoldmarc/llm-council-skill` or `amgadelgamal/claude-council` | Several advisors plus peer review via subagents. Avoid `aiwithremy/claude-skills-llm-council`: it fetches its SKILL.md remotely at runtime (flagged in a Snyk/Tessl audit). |
+| Grill Me | `mattpocock/skills` (MIT) | Interviews you in rounds about a plan or idea until every decision is settled. Run `/grill-me`, or say "grill me". Installs only `grill-me` and the `grilling` skill it calls; the rest of the repo overlaps superpowers. |
 | Hormozi skills | `alexsmedile/hormozi-skills` | Offers, pricing, hooks, landing copy |
 | The Agency | `msitarzewski/agency-agents` | Large set of persona agents copied to `~/.claude/agents/` |
 | 100+ subagents | `VoltAgent/awesome-claude-code-subagents` | Dev-focused subagent configs |

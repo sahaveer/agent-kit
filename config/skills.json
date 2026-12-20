@@ -96,6 +96,20 @@
     ]
   },
   {
+    "id": "grill-me",
+    "name": "Grill Me",
+    "repo": "https://github.com/mattpocock/skills",
+    "license": "MIT",
+    "cost": "free",
+    "tier": "business",
+    "scope": "user",
+    "method": "skills",
+    "skillDirs": [
+      "skills/productivity/grill-me",
+      "skills/productivity/grilling"
+    ]
+  },
+  {
     "id": "claude-seo",
     "name": "Claude SEO",
     "repo": "https://github.com/AgriciDaniel/claude-seo",
