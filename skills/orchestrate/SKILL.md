@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Use when the user asks to build, stage, resume, or work on a project or multi-part coding task, or to delegate/hand off work to Codex, agy (Gemini), or Claude, or to document what a built app does (docs/FEATURES.md from the code, mapped with graphify). The running agent acts as orchestrator - stages the work, picks worker, model and effort per task, writes briefs, dispatches, verifies, keeps HANDOFF.md current, appends every attempt (failed or working) to the project DEVLOG and reusable lessons to the cross-project lessons file, and logs learnings so routing improves.
+description: Use when the user asks to start or build a project or app, or to stage, resume, or work on a project or multi-part coding task, or to delegate/hand off work to Codex, agy (Gemini), or Claude, or to document what a built app does (docs/FEATURES.md from the code, mapped with graphify). The running agent acts as orchestrator - stages the work, picks worker, model and effort per task, writes briefs, dispatches, verifies, keeps HANDOFF.md current, appends every attempt (failed or working) to the project DEVLOG and reusable lessons to the cross-project lessons file, and logs learnings so routing improves.
 ---
 
 # Orchestrate
@@ -19,7 +19,12 @@ You plan, route, brief, verify and talk to the user. Workers write code. Nothing
 Files (read only what the step needs):
 - `roster.md` - workers, model ids, effort, how to call, quota checks, routing table.
 - `learnings.md` - past delegations. Read the last ~20 entries before routing.
+- `references/project-start.md` - skill check and grilling for a new project. `references/requirements.md` - how to keep `docs/REQUIREMENTS.md`. `references/features.md` - how to write `docs/FEATURES.md`. Paths are relative to this skill's real folder.
 - `scripts/run-codex.ps1`, `scripts/run-agy.ps1`, `scripts/run-claude.ps1` - headless runners. Each writes a run folder under `KIT/runs/` with brief, result and logs. Model and effort default to `config.json`.
+
+## Project start
+
+New project or app, or a first session in one with no `docs/REQUIREMENTS.md`: read `references/project-start.md` and follow it before planning or code. It checks the must-have skills for the project type, then starts with grilling. Skip it when resuming, and for small changes.
 
 ## 0. Resume
 
@@ -33,11 +38,7 @@ Long-term memory (preferences, past decisions, recall across apps) is the `memor
 
 ### Project requirements
 
-Read `docs/REQUIREMENTS.md` before planning and before every change. Create it at project intake from the initial instructions. For existing projects, recover confirmed requirements and previous corrections from specs, requests and DEVLOG, linking sources and marking open questions. Keep it across handoffs.
-
-Record each new request or correction when received, with date, expected behavior, acceptance check and status. Update status and test references as work progresses. Keep superseded entries with a dated link to the user-directed replacement. Resolve ambiguous conflicts with the user before changing the affected behavior.
-
-Compare the plan against all active requirements. Put affected entries in each worker brief and verify them before completion. Add or run regression tests where feasible, otherwise document manual checks and flag gaps. For example, when replacing a transcription engine, replay cases that exposed earlier transcript errors and check the corrected output against the same expectations.
+Read `docs/REQUIREMENTS.md` before planning and before every change, and check the plan against every active entry. When the file is missing, or you need to add, change or supersede an entry, read `references/requirements.md` first. Put affected entries in each worker brief and verify them before completion, including past fixes.
 
 ## 1. Stage
 
@@ -113,15 +114,7 @@ Skip routine steps that taught nothing. Workers do not write it; you write it fr
 
 ## 9. FEATURES.md (what the built app does)
 
-When the user asks what the app does, for a features list or app documentation, or when a goal that changed behavior is done, write `docs/FEATURES.md` from the code, using a graphify knowledge graph to map it. Follow these steps in order.
-
-1. Check graphify: run `graphify --version`.
-   - Missing: first teach the user in a few lines. graphify (PyPI package `graphifyy`, official repo safishamsi/graphify) turns a project folder into a knowledge graph: files, functions, classes and how they call each other, grouped into communities. Code is parsed locally with tree-sitter; only docs, papers and images are sent to an LLM, and only on a full build in the assistant. It writes `graphify-out/` with `GRAPH_REPORT.md` (summary, core modules, communities), `graph.json` and `graph.html` (open it in a browser to explore). Then ask before installing. Install with `uv tool install graphifyy` (if `graphify` is not found after, run `uv tool update-shell` and open a new terminal); without uv use `pipx install graphifyy`. Then register the skill for the running app: `graphify install --platform <claude|codex|antigravity-windows>`. User declines: skip to step 3 and map the code by reading it.
-   - Installed but `graphify --version` warns that the skill and package versions differ: tell the user and suggest `uv tool upgrade graphifyy` (or `pip install -U graphifyy` if it was installed with pip). Do not run `graphify install` while the package is older than the skill; it downgrades the skill.
-2. Update the graph from the project root: `graphify update .` (code only, no LLM, no tokens; also builds the first graph). After large deletions or refactors it may refuse to shrink the graph; rerun with `--force`. For a full build that also reads docs and images, the user can run the graphify skill in their assistant (`/graphify .` in Claude Code). Ask the user once whether `graphify-out/` should be committed or added to `.gitignore`; record the answer in `HANDOFF.md`.
-3. Map the app. Read `graphify-out/GRAPH_REPORT.md` (core modules, communities, surprising connections). Use `graphify query "<question>"` and `graphify explain "<node>"` for specific areas. Then confirm against the real code: entry points, routes or endpoints, UI pages and components, data models and migrations, external calls, background jobs, config and env var names. The graph is a map; every claim in FEATURES.md must be checked in the code.
-4. Write `docs/FEATURES.md` from `KIT/kit/templates/FEATURES.md`: overview, one block per user-visible feature (frontend, backend, data, external services, status), architecture (frontend, backend, data, integrations, background work, config, core modules), how to run, test and deploy, and gaps. Overwrite it; it describes the current code. Name env vars and config keys, never their values. A large codebase is a good task for a worker: give it the graph report and this template, then verify its draft yourself.
-5. Append a DEVLOG entry (refresh date, graph size, anything surprising). Tell the user where FEATURES.md and `graphify-out/graph.html` are.
+When the user asks what the app does, for a features list or app documentation, or when a goal that changed behavior is done, read `references/features.md` and follow it to write `docs/FEATURES.md` from the code. Otherwise do not load it.
 
 ## 10. Learn (every delegation)
 

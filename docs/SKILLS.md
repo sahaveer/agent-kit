@@ -4,14 +4,30 @@ This catalog covers third-party skills, plugins and MCP servers that work alongs
 
 Install commands below come from each project's README or listing (checked 2026-12-15). Re-check the repo before running one.
 
+## Which skills each project type needs
+
+Data: the `projects` field in `config/skills.json`. Agents check it at project start with `tools/install-skills.ps1 -List -For <type>`, use what is installed and offer to install missing must-haves.
+
+| Project type | Must have | Useful |
+|---|---|---|
+| Every type | grill-me (always first), superpowers | llm-council |
+| `web` | impeccable | claude-seo |
+| `mobile` | material-3 | |
+| `desktop` | | impeccable (HTML and CSS interfaces) |
+| `backend` | | |
+| `video` | | viral-content |
+| `writing` | humanizer | claude-blog, last30days |
+| `launch` | claude-seo | humanizer, claude-blog, hormozi-skills, last30days |
+
 ## Where each skill goes
 
 Install with `tools/install-skills.ps1` (`-List` shows the catalog in `config/skills.json`). Reviewed clones live in `KIT/vendor/` and are pinned in `vendor.lock.json`.
 
 | Placement | Skills | How |
 |---|---|---|
-| Every app, every project (agent-kit default tier, offered by `install.ps1`) | caveman, superpowers, humanizer | Claude plugins, plus skill junctions for Codex and pointer stubs for agy. Every app's global rules tell it to install a missing catalog skill with `tools/install-skills.ps1 -Ids <id>` |
+| Every app, every project (agent-kit default tier, offered by `install.ps1`) | caveman, superpowers, humanizer | Claude plugins, plus skill junctions for Codex and pointer stubs for agy. Every app's global rules tell it to check `tools/install-skills.ps1 -List` (one-line summaries) and install only the missing skill it needs with `-Ids <id>` |
 | Every app, on demand (research and decisions) | last30days, llm-council, grill-me | Skill junctions for Claude and Codex, stubs for agy. last30days is installed as a skill, not a plugin, to skip its per-turn Stop hook |
+| Design | impeccable, material-3 | Claude plugins, plus skill junctions for Codex and pointer stubs for agy |
 | Product launch and websites | claude-seo, claude-blog, hormozi-skills | Claude plugins installed **disabled**. Turn on inside a project with `claude plugin enable <pluginId> --scope project`. claude-seo runs a hook on every Read/Edit/Grep while enabled |
 | Video projects | HyperFrames, Remotion, viral-content (opt-in) | viral-content is project scope: `install-skills.ps1 -Ids viral-content -Project <dir>`. Skip it where a project already has hook and caption skills |
 | Content publishing | Postiz (self-hosted), n8n | Server installs, not skills. Postiz pairs with a publishing app; n8n is parked |

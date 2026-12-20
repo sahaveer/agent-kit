@@ -4,6 +4,9 @@
 .EXAMPLE
   .\tools\install-skills.ps1 -List
 .EXAMPLE
+  .\tools\install-skills.ps1 -List -For web
+  Skills a web project must have, or may find useful, and whether each app has them.
+.EXAMPLE
   .\tools\install-skills.ps1 -Tier research -DryRun
 .EXAMPLE
   .\tools\install-skills.ps1 -Ids viral-content -Project .
@@ -14,7 +17,8 @@
 param(
     [switch]$List,
     [string[]]$Ids,
-    [ValidateSet('default', 'research', 'launch', 'video', 'business', 'parked')][string]$Tier,
+    [ValidateSet('default', 'research', 'design', 'launch', 'video', 'business', 'parked')][string]$Tier,
+    [ValidateSet('web', 'mobile', 'desktop', 'backend', 'video', 'writing', 'launch')][string]$For,
     [string]$Project,
     [switch]$Update,
     [switch]$Force,
@@ -55,7 +59,7 @@ function Invoke-Tool([string]$Command, [string[]]$Arguments) {
 function Get-SkillPaths($Entry) {
     $checkout = Join-Path $vendor $Entry.id
     foreach ($dir in $Entry.skillDirs) {
-        if ($dir -ne '.' -and ($dir -notmatch '^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$')) {
+        if ($dir -ne '.' -and ($dir -notmatch '^\.?[a-zA-Z0-9_-]+(?:/\.?[a-zA-Z0-9_-]+)*$')) {
             throw "Invalid skill directory for $($Entry.id): $dir"
         }
         if ($dir -eq '.') { [pscustomobject]@{ Name = $Entry.id; Source = $checkout } }
@@ -162,26 +166,43 @@ foreach ($id in $Ids) {
     if ($id -notin $catalog.id) { throw "Unknown skill id: $id. Use -List to see the catalog." }
 }
 $selected = @($catalog | Where-Object { (-not $Ids -or $_.id -in $Ids) -and (-not $Tier -or $_.tier -eq $Tier) })
+# 'must' or 'useful' for the -For project type; 'any' applies to every type.
+function Get-SkillNeed($Entry) {
+    $needs = @($Entry.projects.any, $Entry.projects.$For | Where-Object { $_ })
+    if ($needs -contains 'must') { 'must' } elseif ($needs) { 'useful' }
+}
+
+if ($For) {
+    if (-not $List) { throw 'Use -For with -List, then install what is missing with -Ids.' }
+    $selected = @($selected | Where-Object { Get-SkillNeed $_ } | Sort-Object { Get-SkillNeed $_ }, id)
+}
 if ($List) {
-    $plugins = @()
+    $plugins = $null
     if ($claude -and -not $WhatIfPreference) {
-        try { $plugins = Invoke-Tool $claude @('plugin', 'list', '--json') | ConvertFrom-Json }
+        try { $plugins = @(Invoke-Tool $claude @('plugin', 'list', '--json') | ConvertFrom-Json | ForEach-Object { $_ }) }
         catch { Write-Warning "Could not list Claude plugins: $_" }
     }
-    $selected | ForEach-Object {
-        $installed = if ($_.scope -eq 'project' -and -not $projectPath) { 'Use -Project' } else { 'No' }
-        if ($_.pluginId -and $_.pluginId -in $plugins.id) { $installed = 'Yes' }
-        if ($_.scope -ne 'project' -or $projectPath) {
-            $entry = $_
-            foreach ($app in Get-SkillApps $entry) {
-                $skillsDir = Get-SkillsDir $app $entry
-                foreach ($skill in Get-SkillPaths $entry) {
-                    if (Test-SkillInstalled $app (Join-Path $skillsDir $skill.Name) $skill.Source) { $installed = 'Yes' }
-                }
+    foreach ($entry in $selected) {
+        $status = if ($entry.scope -eq 'project' -and -not $projectPath) { 'check with -Project' }
+        else {
+            $linkApps = @(Get-SkillApps $entry)
+            $states = foreach ($app in $apps) {
+                if ($app -eq 'claude' -and $entry.method -eq 'plugin') {
+                    $plugin = $plugins | Where-Object { $_.id -eq $entry.pluginId } | Sort-Object enabled -Descending | Select-Object -First 1
+                    $state = if ($null -eq $plugins) { 'unknown' } elseif (-not $plugin) { 'no' } elseif ($plugin.enabled) { 'yes' } else { 'disabled' }
+                } elseif ($app -in $linkApps) {
+                    $skillsDir = Get-SkillsDir $app $entry
+                    $missing = @(Get-SkillPaths $entry | Where-Object { -not (Test-SkillInstalled $app (Join-Path $skillsDir $_.Name) $_.Source) })
+                    $state = if ($missing.Count) { 'no' } else { 'yes' }
+                } else { $state = 'n/a' }
+                "$app=$state"
             }
+            $states -join ' '
         }
-        [pscustomobject]@{ Id = $_.id; Tier = $_.tier; Cost = $_.cost; Method = $_.method; 'Installed?' = $installed }
-    } | Format-Table -AutoSize
+        $need = if ($For) { "$(Get-SkillNeed $entry) | " }
+        # One plain line per skill: agents read this index instead of the full skill files, and a table would truncate summaries.
+        "$($entry.id) | $need$($entry.tier), $($entry.cost), $($entry.method) | installed: $status | $($entry.summary)"
+    }
     exit 0
 }
 

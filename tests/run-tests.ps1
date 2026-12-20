@@ -303,16 +303,21 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
     }
     Invoke-Test 'Recommended skills catalog fields and methods' {
         $entries = Get-Content -LiteralPath (Join-Path $source 'config\skills.json') -Raw | ConvertFrom-Json
-        Assert ($entries.Count -eq 10) 'Expected the ten catalog entries'
+        Assert ($entries.Count -eq 12) 'Expected the twelve catalog entries'
         Assert (@($entries.id | Sort-Object -Unique).Count -eq $entries.Count) 'Duplicate catalog id'
         foreach ($entry in $entries) {
-            foreach ($field in 'id', 'name', 'repo', 'license', 'cost', 'tier', 'method', 'scope') {
+            foreach ($field in 'id', 'name', 'summary', 'repo', 'license', 'cost', 'tier', 'method', 'scope') {
                 Assert ($entry.$field -is [string] -and $entry.$field.Trim()) "Missing $field in $($entry.id)"
             }
+            foreach ($project in $entry.projects.PSObject.Properties) {
+                Assert ($project.Name -in 'any', 'web', 'mobile', 'desktop', 'backend', 'video', 'writing', 'launch' -and
+                    $project.Value -in 'must', 'useful') "Invalid project mapping for $($entry.id)"
+            }
+            Assert ($entry.summary.Length -le 120) "Summary too long for $($entry.id)"
             Assert ($entry.id -match '^[a-z0-9]+(?:-[a-z0-9]+)*$') "Invalid id: $($entry.id)"
             Assert ($entry.repo -match '^https://github\.com/[\w.-]+/[\w.-]+$') "Invalid repo for $($entry.id)"
             Assert ($entry.cost -in 'free', 'free-limited', 'paid') "Invalid cost for $($entry.id)"
-            Assert ($entry.tier -in 'default', 'research', 'launch', 'video', 'business', 'parked') "Invalid tier for $($entry.id)"
+            Assert ($entry.tier -in 'default', 'research', 'design', 'launch', 'video', 'business', 'parked') "Invalid tier for $($entry.id)"
             Assert ($entry.scope -in 'user', 'project') "Invalid scope for $($entry.id)"
             switch ($entry.method) {
                 note { Assert ($entry.hint -is [string] -and $entry.hint.Trim()) "Missing hint for $($entry.id)" }
@@ -327,6 +332,58 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
             }
         }
         Assert (($entries | Where-Object id -eq 'last30days').method -eq 'skills') 'last30days must install without the plugin'
+    }
+    Invoke-Test 'Skill list shows a one-line summary per skill' {
+        Write-AgentKitText (Join-Path $env:AGENT_KIT_HOME 'config.json') '{"workers":{"claude":{"enabled":false}}}'
+        $result = Invoke-Script 'tools\install-skills.ps1' @('-List')
+        Assert-Exit $result 0
+        $entries = Get-Content -LiteralPath (Join-Path $source 'config\skills.json') -Raw | ConvertFrom-Json
+        foreach ($entry in $entries) {
+            Assert ($result.Output -match "(?m)^$([regex]::Escape($entry.id)) \| .*$([regex]::Escape($entry.summary))\r?$") "No full summary line for $($entry.id)"
+        }
+    }
+    Invoke-Test 'Project type list shows needed skills and what each app is missing' {
+        Write-AgentKitText (Join-Path $env:AGENT_KIT_HOME 'config.json') '{"workers":{"claude":{"enabled":false}}}'
+        $script = 'tools\install-skills.ps1'
+        $web = Invoke-Script $script @('-List', '-For', 'web')
+        Assert-Exit $web 0
+        foreach ($id in 'grill-me', 'superpowers', 'impeccable') {
+            Assert ($web.Output -match "(?m)^$id \| must \| .*installed: codex=no agy=no") "$id is not listed as a missing must-have for web"
+        }
+        Assert ($web.Output -match '(?m)^claude-seo \| useful' -and $web.Output -notmatch '(?m)^material-3 ') 'Wrong web set'
+        Assert ($web.Output.IndexOf('| useful |') -gt $web.Output.LastIndexOf('| must |')) 'Must-have skills are not first'
+        $mobile = Invoke-Script $script @('-List', '-For', 'mobile')
+        Assert ($mobile.Output -match '(?m)^material-3 \| must' -and $mobile.Output -match '(?m)^grill-me \| must' -and
+            $mobile.Output -notmatch '(?m)^impeccable ') 'Wrong mobile set'
+        foreach ($name in 'grill-me', 'grilling') {
+            $target = Join-Path $env:AGENT_KIT_HOME "vendor\grill-me\skills\productivity\$name"
+            Write-AgentKitText (Join-Path $target 'SKILL.md') '# Skill'
+            New-AgentKitJunction (Join-Path $env:USERPROFILE ".codex\skills\$name") $target
+            $after = Invoke-Script $script @('-List', '-For', 'backend')
+            $expected = if ($name -eq 'grilling') { 'yes' } else { 'no' }
+            Assert ($after.Output -match "(?m)^grill-me \| must \| .*codex=$expected agy=no") "Wrong status after linking $name"
+        }
+        $plan = Invoke-Script $script @('-Ids', 'impeccable', '-DryRun')
+        Assert-Exit $plan 0
+        Assert ($plan.Output.Contains('impeccable\.agents\skills\impeccable')) 'Impeccable skill folder was not accepted'
+        Assert ((Invoke-Script $script @('-For', 'web')).Code -ne 0) '-For without -List must fail'
+    }
+    Invoke-Test 'Global rules stay short, match across apps and point to on-demand detail' {
+        $blocks = foreach ($app in 'claude', 'codex', 'agy') {
+            Assert-Exit (Invoke-Install $app) 0
+            $file = @{ claude = '.claude\CLAUDE.md'; codex = '.codex\AGENTS.md'; agy = '.gemini\config\GEMINI.md' }[$app]
+            $text = [IO.File]::ReadAllText((Join-Path $env:USERPROFILE $file))
+            $block = [regex]::Match($text, '(?s)<!-- agent-kit:begin -->.*<!-- agent-kit:end -->').Value
+            Assert ($block.Length -gt 0 -and $block.Length -lt 2400) "$app rules block is $($block.Length) characters; move detail into a skill"
+            [regex]::Match($block, '(?s)## Project requirements.*?(?=\r?\n\r?\n)').Value
+            Assert ($block -match 'Use progressive disclosure' -and $block -match 'docs/REQUIREMENTS\.md' -and $block -match 'past fixes') "$app rules block lost a rule"
+        }
+        Assert (@($blocks | Sort-Object -Unique).Count -eq 1 -and $blocks[0]) 'Requirements rules differ between apps'
+        $skill = Join-Path $source 'skills\orchestrate'
+        $body = [IO.File]::ReadAllText((Join-Path $skill 'SKILL.md'))
+        foreach ($name in 'project-start', 'requirements', 'features') {
+            Assert ($body.Contains("references/$name.md") -and (Test-Path -LiteralPath (Join-Path $skill "references\$name.md"))) "Missing reference: $name"
+        }
     }
     Invoke-Test 'Recommended skills dry run uses configured apps and writes nothing' {
         $localRepo = Join-Path $env:AGENT_KIT_TEST_CASE 'local skills.git'

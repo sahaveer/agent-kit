@@ -5,6 +5,8 @@ All notable changes are listed here. Dates are YYYY-MM-DD.
 ## Unreleased
 
 ### Added
+- Must-have and useful skills per project type (`install-skills.ps1 -List -For <type>`), checked at project start, with grill-me first for every project. Impeccable and Material 3 joined the catalog.
+- Progressive disclosure for skills: shorter global rules block, `orchestrate` detail moved to `references/`, and one-line catalog summaries in `install-skills.ps1 -List`.
 - Recommended third-party skill catalog and installer with dry runs, revision tracking, project-scoped links, and an optional default tier during setup.
 - Append-only logs so history survives `HANDOFF.md` being overwritten: per-project `docs/DEVLOG.md` (every attempt, failed or working, and why; template `templates/DEVLOG.md`) and cross-project `KIT/memory/lessons.md` (reusable lessons, searched by tag before similar work; seeded by the installer). Wired into the `orchestrate` and `memory` skills and the global rules block.
 - `docs/FEATURES.md` per project (template `templates/FEATURES.md`): what the built app does, per feature with frontend, backend, data and external services, plus architecture and run/test/deploy. The orchestrator maps the code with graphify (`graphify update .`), explaining and offering to install it if missing; the installer and `docs/INSTALL-CLIS.md` point to it as optional.

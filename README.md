@@ -105,11 +105,16 @@ Interactive setup offers to install Caveman, Superpowers and Humanizer together.
 
 ```powershell
 .\tools\install-skills.ps1 -List
+.\tools\install-skills.ps1 -List -For web
 .\tools\install-skills.ps1 -Tier research -DryRun
 .\tools\install-skills.ps1 -Tier research
 .\tools\install-skills.ps1 -Ids viral-content -Project .
 .\tools\install-skills.ps1 -Update
 ```
+
+Skills use progressive disclosure. The global rules hold only triggers and pointers, apps see each installed skill's short description, and `-List` prints a one-line summary of every catalog entry. Full skill text and its `references/` files are read only when a task needs them.
+
+When you start a project, the orchestrator checks the must-have skills for its type, offers to install missing ones, and begins with a grilling interview. See [which skills each project type needs](docs/SKILLS.md#which-skills-each-project-type-needs).
 
 Read third-party skills before using them. Checkouts and their recorded revisions live under `KIT/vendor`. `-Update` fast-forwards existing checkouts. Project-scoped skills link into the project's Claude skills folder.
 

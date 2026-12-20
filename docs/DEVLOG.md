@@ -65,3 +65,17 @@ Sandbox blocked GitHub. Approved CLI access confirmed metadata changes. Cloudvee
 - Result: worked. Files resolve in Claude, Codex and agy. The catalog test failed first because it hardcodes the entry count (now 10).
 - Decisions: install only `grill-me` and `grilling`. `grill-me` only calls `grilling`, so both are required. The rest of the repo overlaps superpowers.
 - Tags: skills, catalog, grill-me
+
+### 2026-12-20 | claude | Progressive disclosure of skills
+- Result: worked. Skill bodies already loaded on demand. The always-loaded cost was the global rules block and the size of `orchestrate/SKILL.md`.
+- Change: each global rules file is 901 bytes smaller. `orchestrate/SKILL.md` went from 12616 to 9267 bytes, with detail in `references/`. `install-skills.ps1 -List` prints one summary line per catalog skill.
+- Decision: keep short R1 and R2 rules in the block, because a rule that lives only in a skill is missed when the skill is not opened. Rejected: listing the catalog in the block, because apps already show descriptions of installed skills.
+- Not covered: Claude plugins add their own skill descriptions and session-start hooks. agent-kit does not control those.
+- Tags: skills, tokens, progressive disclosure
+
+### 2026-12-20 | claude | Skill set per project type, grilling first
+- Result: worked. A fresh headless Claude session asked for a web app opened `orchestrate`, read `project-start.md`, loaded `grilling` and asked its first round before any code. It named impeccable as available.
+- Limit: that trial blocked the `-List -For web` command because of its own headless permissions. The command works when run directly. The install offer for a missing skill, and Codex and agy, are not tried live.
+- Decision: the mapping lives in the `projects` field of `config/skills.json`, not in the global rules, so agents load only the matching type.
+- Decision: grilling leads the interview and other skills add their questions to it, so the user is asked once.
+- Tags: skills, project start, grill-me, impeccable

@@ -331,22 +331,14 @@ foreach ($app in $Apps) {
 # ---------------------------------------------------------------- 5. global rules blocks
 $coreFile = Join-Path (Get-AgentKitDataPath Memory $cfg) 'core.md'
 $coreShown = ConvertTo-AgentKitDisplayPath $coreFile
-$orchPara = 'For any project or multi-part coding task, use the `orchestrate` skill (agent-kit). Whichever app is running orchestrates: read the project''s `HANDOFF.md`, route tasks to enabled workers, models and effort per the roster, verify results, keep `HANDOFF.md` current, append every attempt (failed or working, and why) to the project''s `docs/DEVLOG.md` and reusable lessons to the cross-project `lessons.md`, and log each delegation in the learnings file.'
+$kitShown = ConvertTo-AgentKitDisplayPath (Join-Path $kit 'kit')
+# This block loads in every session of every app. Keep it to triggers and pointers; detail belongs in a skill or its references.
+$orchPara = 'For any project or multi-part coding task, use the `orchestrate` skill: it plans, routes work to the enabled apps, verifies, and keeps `HANDOFF.md`, `docs/DEVLOG.md` and the shared lessons current. When the user starts a new project or app, open it first, before any other skill: its project-start step checks the must-have skills for that project type and begins with grilling.'
 if (-not (Test-AgentKitSamePath $kit $defaultKit)) {
     $orchPara += " Kit home is ``$(ConvertTo-AgentKitDisplayPath $kit)`` (not the default ~/.agents)."
 }
-$orchPara += @'
-
-
-## Project requirements and regression checks
-At project start, record the initial instructions in `docs/REQUIREMENTS.md` before coding. Read it on resume and before every change. If missing, create it from confirmed requests, existing specifications and documented corrections. Link authoritative specs and flag uncertainties.
-
-Update the file as requests arrive and development progresses. Date each requirement or correction, describe the expected behavior and how to check it, and record implementation status and test references. Preserve the original history. Only explicit user direction can supersede a requirement. Link its replacement and ask before proceeding with a conflicting change if intent is unclear.
-
-Check every feature, fix, refactor, upgrade and engine swap against all active requirements. Include affected requirements in worker briefs. Before completion, verify affected behavior, including past fixes, with regression tests where feasible or documented manual checks. Report any unverified requirements.
-'@
-$kitShown = ConvertTo-AgentKitDisplayPath (Join-Path $kit 'kit')
-$skillsPara = "## Skills (agent-kit catalog)`nVetted third-party skills are listed in ``$kitShown/docs/SKILLS.md`` (data: ``config/skills.json``). When a catalog skill fits the task (humanizer for prose, last30days for recent research, llm-council for hard decisions, claude-seo or claude-blog for launch work) and this app does not have it, install it with ``powershell -NoProfile -File $kitShown/tools/install-skills.ps1 -Ids <id>`` (add ``-Project <dir>`` for project-scope skills) and tell the user in one line. A catalog Claude plugin that is installed but disabled: run ``claude plugin enable <pluginId> --scope project`` in that project. A skill that is not in the catalog: ask the user first and read its repo before installing."
+$orchPara += "`n`n## Project requirements and regression checks`nRecord every user request and correction in the project's ``docs/REQUIREMENTS.md``. Create it before coding and read it before every change. Only the user can supersede an entry. Before completion, verify the change against all active entries, including past fixes, and report any you could not verify. When creating or editing that file, read ``$kitShown/skills/orchestrate/references/requirements.md``."
+$skillsPara = "## Skills (agent-kit)`nUse progressive disclosure: choose by short description, open a skill's full text only when the task needs it, and open its references only when a step calls for them. Never read skills in bulk or in advance. If no installed skill fits, list the catalog's one-line summaries with ``powershell -NoProfile -File $kitShown/tools/install-skills.ps1 -List``, then install only the match with ``-Ids <id>`` (project-scope skills also need ``-Project <dir>``) and tell the user in one line. Installed but disabled Claude plugin: ``claude plugin enable <pluginId> --scope project``. Not in the catalog: ask the user and read its repo first."
 foreach ($app in $Apps) {
     $rules = Expand-AgentKitPath $cfg.apps.$app.rulesFile
     if ($app -eq 'claude') {
