@@ -79,3 +79,32 @@ Sandbox blocked GitHub. Approved CLI access confirmed metadata changes. Cloudvee
 - Decision: the mapping lives in the `projects` field of `config/skills.json`, not in the global rules, so agents load only the matching type.
 - Decision: grilling leads the interview and other skills add their questions to it, so the user is asked once.
 - Tags: skills, project start, grill-me, impeccable
+
+### 2026-12-21 | claude | impeccable and material-3 installed for Codex and agy
+- Result: worked with `tools/install-skills.ps1 -Ids impeccable,material-3`. Links and stubs resolve, and the list shows both in all three apps.
+- Note: impeccable downloads an engine program the first time its command runs, then checks it against `engine-checksums.txt`. A sandbox without network access will block that first run.
+- Tags: skills, impeccable, material-3
+
+### 2026-12-21 | claude | Claude plugins trimmed for token cost
+- Review: 781 sessions from 30 days. 9 plugins had no uses or duplicated built-ins: understand-anything, visual-explainer, ralph-loop, code-review, skill-creator, context7, i-have-adhd, aip, remotion. All are switched off at user scope.
+- Project-only: impeccable, modern-web-guidance, web-quality-skills, chrome-devtools-mcp, material-3, ui-ux-pro-max and frontend-design are switched off at user scope. aip and remotion stay on in the video project only.
+- Still on everywhere: superpowers, claude-mem, caveman, humanizer. Settings backups are in `~/.agents/backups/`.
+- Catalog: impeccable and material-3 now install switched off, like claude-seo. Project start offers to switch them on per project.
+- Not checked: token count in a fresh session.
+- Tags: plugins, tokens, claude
+
+### 2026-12-21 | claude | app-design skill and rule in all three apps
+- Before: `app-design` lived only in `~/.claude/skills` and no rules file told any app to load it.
+- Tried: moved it to `skills/app-design`, added it to the installer's kit skills, the uninstaller and the smoke test, and added an `## App design` paragraph to the managed rules block. The old Claude folder is in `~/.agents/backups/`.
+- Changed: skill names are now app-neutral (Claude plugin prefixes noted once), the personal skills path became a generic `.agents/skills` lookup, and a missing or disabled lead skill is switched on per project or installed from the catalog.
+- Result: worked. 17 offline tests pass, `install.ps1 -Unattended -Yes` made the junctions, the agy stub and the rule in all three files; scheduled tasks kept full paths.
+- Not checked: a fresh Codex or agy session building a UI.
+- Tags: skills, design, app-design, rules
+
+### 2026-12-21 | claude | Personal skills shared across all three apps
+- Before: archify and archify-pr were only in Claude, product-launch only in Codex, universal-downloader only in agy.
+- Decision: a private `KIT/skills` folder instead of catalog entries. product-launch and universal-downloader are personal and must not go in the public repo. archify's upstream repo is about 1.7 GB, so the existing 25 MB copy is reused instead of a clone.
+- Tried: install.ps1 builds its skill list from the kit skills plus every `KIT/skills/<name>` with a `SKILL.md`; links into that folder count as kit-owned. uninstall.ps1 removes those links and stubs and keeps the skills.
+- Result: worked. 18 offline tests pass, and a real install made 8 junctions and 4 agy stubs; every app now sees all four `SKILL.md` files.
+- Note: archify no longer updates from upstream. To update, replace `KIT/skills/archify` and `archify-pr` with a newer release.
+- Tags: skills, personal skills, install

@@ -40,6 +40,6 @@ Load a skill only when its step begins.
 - `mobile`: `material-3` leads design for Android and Flutter.
 - `desktop`: `impeccable` when the interface is HTML and CSS. Otherwise follow the toolkit's own conventions.
 - `writing` and `launch`: run `humanizer` on the final text.
-- Any type with a screen: if an `app-design` skill is available, load it too. It sets the design steps and the finish check.
+- Any type with a screen: load the `app-design` skill too. It sets the design steps, turns on a disabled design plugin for the project, and runs the finish check.
 
 Then continue with Stage in `SKILL.md`. Name the skills to use in each worker brief, and include the rules that matter, because the worker's app may not have them.

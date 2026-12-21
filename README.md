@@ -3,6 +3,7 @@
 Shared skills that let Claude Code, OpenAI Codex CLI and Antigravity CLI (`agy`, Gemini) work as one team with one memory.
 
 - **orchestrate**: whichever app you are talking to becomes the orchestrator. It splits work into tasks, picks a worker, model and effort for each, writes briefs, runs the other CLIs headlessly, verifies their output, keeps a per-project `HANDOFF.md`, and logs every delegation so routing improves over time.
+- **app-design**: any app with a screen gets a design pass. It picks the lead design skill (Impeccable for web, Material 3 for Android and Flutter), asks the design questions once, offers 2 or 3 directions for a new app, and finishes with phone and desktop screenshots and a self-review.
 - **memory**: a small core-memory file loaded by every app at session start, plus optional searchable recall through [claude-mem](https://github.com/thedotmack/claude-mem), a daily no-token health check, and a weekly consolidation that keeps the core file lean.
 
 Status: early. agent-kit runs on Windows only for now (PowerShell 5.1 and PowerShell 7). The three CLIs run on macOS and Linux too, but the kit's installer and scripts are not ported yet (symlinks instead of junctions, cron/launchd instead of Task Scheduler); see [docs/INSTALL-CLIS.md](docs/INSTALL-CLIS.md). Contributions welcome.
@@ -52,6 +53,7 @@ KIT/
   orchestrate/roster.md       your workers and routing table (seeded from templates/roster.md)
   orchestrate/learnings.md    your delegation log
   runs/                       one folder per delegated task (brief, result, logs)
+  skills/<name>/SKILL.md      your own skills; install.ps1 links each into Claude, Codex and agy (uninstall keeps them)
   backups/                    anything install.ps1 -Force moved out of the way
 ```
 
@@ -115,6 +117,8 @@ Interactive setup offers to install Caveman, Superpowers and Humanizer together.
 Skills use progressive disclosure. The global rules hold only triggers and pointers, apps see each installed skill's short description, and `-List` prints a one-line summary of every catalog entry. Full skill text and its `references/` files are read only when a task needs them.
 
 When you start a project, the orchestrator checks the must-have skills for its type, offers to install missing ones, and begins with a grilling interview. See [which skills each project type needs](docs/SKILLS.md#which-skills-each-project-type-needs).
+
+To share a skill you wrote, or a copy you keep yourself, across all three apps, put its folder in `KIT/skills` and re-run `install.ps1`. Claude and Codex get a junction, agy a pointer stub. A name that matches a kit skill is refused.
 
 Read third-party skills before using them. Checkouts and their recorded revisions live under `KIT/vendor`. `-Update` fast-forwards existing checkouts. Project-scoped skills link into the project's Claude skills folder.
 

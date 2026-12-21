@@ -16,6 +16,12 @@ work/
 *.log
 *.bak
 
+# Personal project notes pulled from a private database; never publish.
+/pull_notes.py
+/PROJECT_NOTES.md
+/TODO.md
+/notes/
+
 # OS / editor
 .DS_Store
 Thumbs.db

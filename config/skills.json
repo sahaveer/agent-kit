@@ -150,7 +150,7 @@
     "marketplaceName": "impeccable",
     "marketplaceSource": "pbakaus/impeccable",
     "pluginId": "impeccable@impeccable",
-    "enabledByDefault": true,
+    "enabledByDefault": false,
     "alsoSkills": true,
     "skillDirs": [
       ".agents/skills/impeccable"
@@ -172,7 +172,7 @@
     "marketplaceName": "material-3-skill",
     "marketplaceSource": "hamen/material-3-skill",
     "pluginId": "material-3@material-3-skill",
-    "enabledByDefault": true,
+    "enabledByDefault": false,
     "alsoSkills": true,
     "skillDirs": [
       "skills/material-3"

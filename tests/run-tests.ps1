@@ -376,7 +376,7 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
             $block = [regex]::Match($text, '(?s)<!-- agent-kit:begin -->.*<!-- agent-kit:end -->').Value
             Assert ($block.Length -gt 0 -and $block.Length -lt 2400) "$app rules block is $($block.Length) characters; move detail into a skill"
             [regex]::Match($block, '(?s)## Project requirements.*?(?=\r?\n\r?\n)').Value
-            Assert ($block -match 'Use progressive disclosure' -and $block -match 'docs/REQUIREMENTS\.md' -and $block -match 'past fixes') "$app rules block lost a rule"
+            Assert ($block -match 'Use progressive disclosure' -and $block -match 'docs/REQUIREMENTS\.md' -and $block -match 'past fixes' -and $block -match 'load the `app-design` skill in the first message') "$app rules block lost a rule"
         }
         Assert (@($blocks | Sort-Object -Unique).Count -eq 1 -and $blocks[0]) 'Requirements rules differ between apps'
         $skill = Join-Path $source 'skills\orchestrate'
@@ -456,7 +456,7 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
         Assert ((Test-Path (Join-Path $target 'SKILL.md')) -and (Test-Path (Join-Path $agyStub 'keep.txt'))) 'Uninstall removed the checkout or user file'
     }
     Invoke-Test 'Smoke install and uninstall round trip' {
-        $links = 'orchestrate', 'memory' | ForEach-Object { Join-Path $env:USERPROFILE ".codex\skills\$_" }
+        $links = 'orchestrate', 'memory', 'app-design' | ForEach-Object { Join-Path $env:USERPROFILE ".codex\skills\$_" }
         $rules = Join-Path $env:USERPROFILE '.codex\AGENTS.md'
         $before = '# Existing rules' + [char]10
         Write-AgentKitText $rules $before
@@ -472,6 +472,20 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
         Assert ([IO.File]::ReadAllText($rules) -ceq $before) 'Original rules were not restored'
         $scheduleLog = Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log'
         Assert (Test-Path -LiteralPath $scheduleLog) 'Uninstall did not use the scheduled-task shim'
+    }
+    Invoke-Test 'Personal skills in kit home link into every app and stay on uninstall' {
+        $personal = Join-Path $env:AGENT_KIT_HOME 'skills\my-skill'
+        Write-AgentKitText (Join-Path $personal 'SKILL.md') ('---' + [char]10 + 'name: my-skill' + [char]10 + 'description: Test skill.' + [char]10 + '---' + [char]10 + '# My skill' + [char]10)
+        foreach ($app in 'claude', 'codex', 'agy') { Assert-Exit (Invoke-Install $app) 0 }
+        foreach ($dir in '.claude\skills', '.codex\skills') {
+            $link = Join-Path $env:USERPROFILE "$dir\my-skill"
+            Assert ((Get-Item -LiteralPath $link).LinkType -eq 'Junction') "Missing personal skill junction: $link"
+        }
+        $stub = Join-Path $env:USERPROFILE '.gemini\config\skills\my-skill\SKILL.md'
+        Assert ((Test-Path -LiteralPath $stub) -and ([IO.File]::ReadAllText($stub) -match [regex]::Escape((Join-Path $personal 'SKILL.md')))) 'agy stub does not point at the personal skill'
+        Assert-Exit (Invoke-Script 'uninstall.ps1') 0
+        Assert (-not (Test-Path (Join-Path $env:USERPROFILE '.codex\skills\my-skill')) -and -not (Test-Path $stub)) 'Personal skill link or stub left behind'
+        Assert (Test-Path -LiteralPath (Join-Path $personal 'SKILL.md')) 'Uninstall deleted the personal skill'
     }
 } catch {
     $failed++

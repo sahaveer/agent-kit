@@ -32,6 +32,7 @@ if ($KitHome) { $env:AGENT_KIT_HOME = [IO.Path]::GetFullPath($KitHome) }
 Import-Module (Join-Path $repo 'lib\AgentKit.psm1') -Force
 
 $kit = Get-AgentKitHome
+$localSkills = [IO.Path]::GetFullPath((Join-Path $kit 'skills'))
 $cfg = Get-AgentKitConfig
 $script:done = @()
 $script:kept = @()
@@ -47,13 +48,16 @@ function Test-KitOwnedLink([string]$Path) {
     $t = Get-AgentKitLinkTarget $Path
     if ($null -eq $t) { return $false }
     if (-not $t -or -not (Test-Path -LiteralPath $t)) { return $true }
+    if ([IO.Path]::GetFullPath($t).StartsWith($localSkills + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true }
     return (Test-Path -LiteralPath (Join-Path $t '..\..\lib\AgentKit.psm1'))
 }
 
-# 1. skills
+# 1. skills (kit skills, plus links to personal skills in kit home\skills; the personal skills themselves are kept)
+$skillNames = @('orchestrate', 'memory', 'app-design')
+if (Test-Path -LiteralPath $localSkills) { $skillNames += @(Get-ChildItem -LiteralPath $localSkills -Directory | ForEach-Object Name) }
 foreach ($app in 'claude', 'codex', 'agy') {
     $skillsDir = Expand-AgentKitPath $cfg.apps.$app.skillsDir
-    foreach ($name in 'orchestrate', 'memory') {
+    foreach ($name in $skillNames | Select-Object -Unique) {
         $dst = Join-Path $skillsDir $name
         $t = Get-AgentKitLinkTarget $dst
         if ($null -ne $t) {

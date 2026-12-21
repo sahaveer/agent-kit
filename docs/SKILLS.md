@@ -27,7 +27,7 @@ Install with `tools/install-skills.ps1` (`-List` shows the catalog in `config/sk
 |---|---|---|
 | Every app, every project (agent-kit default tier, offered by `install.ps1`) | caveman, superpowers, humanizer | Claude plugins, plus skill junctions for Codex and pointer stubs for agy. Every app's global rules tell it to check `tools/install-skills.ps1 -List` (one-line summaries) and install only the missing skill it needs with `-Ids <id>` |
 | Every app, on demand (research and decisions) | last30days, llm-council, grill-me | Skill junctions for Claude and Codex, stubs for agy. last30days is installed as a skill, not a plugin, to skip its per-turn Stop hook |
-| Design | impeccable, material-3 | Claude plugins, plus skill junctions for Codex and pointer stubs for agy |
+| Design | impeccable, material-3 | Claude plugins installed **disabled**, because impeccable runs hooks in every session. Project start offers `claude plugin enable <pluginId> --scope project` in projects that need them. Skill junctions for Codex and pointer stubs for agy |
 | Product launch and websites | claude-seo, claude-blog, hormozi-skills | Claude plugins installed **disabled**. Turn on inside a project with `claude plugin enable <pluginId> --scope project`. claude-seo runs a hook on every Read/Edit/Grep while enabled |
 | Video projects | HyperFrames, Remotion, viral-content (opt-in) | viral-content is project scope: `install-skills.ps1 -Ids viral-content -Project <dir>`. Skip it where a project already has hook and caption skills |
 | Content publishing | Postiz (self-hosted), n8n | Server installs, not skills. Postiz pairs with a publishing app; n8n is parked |
