@@ -8,6 +8,14 @@ Shared skills that let Claude Code, OpenAI Codex CLI and Antigravity CLI (`agy`,
 
 Status: early. agent-kit runs on Windows only for now (PowerShell 5.1 and PowerShell 7). The three CLIs run on macOS and Linux too, but the kit's installer and scripts are not ported yet (symlinks instead of junctions, cron/launchd instead of Task Scheduler); see [docs/INSTALL-CLIS.md](docs/INSTALL-CLIS.md). Contributions welcome.
 
+## Automatic routing
+
+Open a project and give the host a task. The installed global instructions invoke orchestrate on the first request and each new task. No project launcher is required. The host chooses complexity from the work ahead and runs [route.ps1](skills/orchestrate/scripts/route.ps1) to find candidates. It checks quota before assigning independent work. An idle folder does not start jobs.
+
+Routine, standard and complex decisions default to Haiku, Sonnet and Opus in Claude, and Luna, Sol and Astra in Codex. Gemini defaults to its medium variant. Override individual tiers with `workers.<app>.routing.<tier>` in kit config. Unspecified tiers inherit `defaultModel`. Explicit choices take priority. The host controls the initial session model and whether a running session can switch. A fixed lead can still delegate.
+
+Video projects with their own `tools/start_video.py` can optionally launch a fresh model-aware Claude session from that project with `python tools/start_video.py`. The shared router also recognizes those seven phases when supplied by the orchestrator.
+
 ## Architecture
 
 ```
@@ -116,7 +124,7 @@ Interactive setup offers to install Caveman, Superpowers and Humanizer together.
 
 Skills use progressive disclosure. The global rules hold only triggers and pointers, apps see each installed skill's short description, and `-List` prints a one-line summary of every catalog entry. Full skill text and its `references/` files are read only when a task needs them.
 
-When you start a project, the orchestrator checks the must-have skills for its type, offers to install missing ones, and begins with a grilling interview. See [which skills each project type needs](docs/SKILLS.md#which-skills-each-project-type-needs).
+When you start a project, the orchestrator checks which skills suit its type (for example grill-me, Impeccable or Material 3, Graphify, Archify, NVIDIA SkillSpector). It tells you what each missing one adds and asks before installing. The kit bundles none of them, and you can say no to any. Then it begins with a grilling interview. See [which skills each project type needs](docs/SKILLS.md#which-skills-each-project-type-needs).
 
 To share a skill you wrote, or a copy you keep yourself, across all three apps, put its folder in `KIT/skills` and re-run `install.ps1`. Claude and Codex get a junction, agy a pointer stub. A name that matches a kit skill is refused.
 

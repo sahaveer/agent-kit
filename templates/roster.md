@@ -37,14 +37,14 @@ Use the first enabled choice. "Claude x" means a Claude subagent (or `run-claude
 | Task type | First choice | Effort | Fallback |
 |---|---|---|---|
 | Staging, design decisions, final review | Orchestrator | - | Claude `opus` |
-| Mechanical edits, renames, boilerplate | Codex cheap model | low | Claude `haiku` |
+| Mechanical edits, renames, boilerplate | Codex cheap model | medium | Claude `haiku` |
 | Standard feature / bug fix with clear spec | Codex default model | medium | Claude `sonnet` |
-| Complex feature, cross-module refactor, hard bug | Codex strongest model | high | Claude `opus` high |
+| Complex feature, cross-module refactor, hard bug | Codex strongest model | medium | Claude `opus` |
 | Frontend from design or screenshot | Codex visual model | medium | Claude `sonnet` |
-| Tests for existing code | Codex default model | low | Claude `sonnet` |
-| Codebase search / mapping (read-only) | Claude `haiku` | low | Codex read-only |
+| Tests for existing code | Codex default model | medium | Claude `sonnet` |
+| Codebase search / mapping (read-only) | Claude `haiku` | medium | Codex read-only |
 | Code review of worker output | Orchestrator or Claude `sonnet` | medium | Codex strongest, read-only |
-| Independent second opinion | agy high model (plan mode) | - | Codex strongest, read-only |
-| Docs, READMEs, write-ups | Claude `sonnet` | low | Orchestrator |
+| Independent second opinion | agy medium model (plan mode) | - | Codex strongest, read-only |
+| Docs, READMEs, write-ups | Claude `sonnet` | medium | Orchestrator |
 
 Escalation for a failed task: same model higher effort -> stronger model -> other vendor -> orchestrator does it.

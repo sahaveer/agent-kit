@@ -43,7 +43,7 @@ $run = New-AgentKitRun -Worker agy -Dir $Dir -Brief $Brief -BriefFile $BriefFile
 $briefText = [IO.File]::ReadAllText($run.BriefPath)
 $prompt = $run.Prompt
 if ($briefText.Length -le 24000) {
-    $prompt = "Task brief (full text below; you do not need to open any brief file). Carry it out with $($run.Dir) as the working directory. Do not git commit or push. End with the final message the brief asks for.`n`n----- BRIEF -----`n$briefText`n----- END BRIEF -----"
+    $prompt = "Assigned agent-kit worker. Never delegate or update shared orchestration logs. Task brief (full text below; you do not need to open any brief file). Carry it out with $($run.Dir) as the working directory. Do not git commit or push. End with the final message the brief asks for.`n`n----- BRIEF -----`n$briefText`n----- END BRIEF -----"
 } else {
     Write-Warning "Brief is $($briefText.Length) chars; passing it by file path (read via the per-run read_file(*) rule)."
 }

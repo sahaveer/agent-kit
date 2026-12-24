@@ -76,7 +76,7 @@ agent-kit works without it (core memory, HANDOFF.md and digests still work). Wit
 
 The orchestrate skill uses graphify to map a project before writing `docs/FEATURES.md` (what the built app does: features, frontend, backend, data, integrations). Without it the orchestrator reads the code directly; with it, mapping is faster and cheaper. If it is missing, the orchestrator explains it and asks before installing.
 
-The PyPI package is `graphifyy` (two y's); the command is `graphify`. Official repo: https://github.com/safishamsi/graphify.
+The PyPI package is `graphifyy` (two y's); the command is `graphify`. Official repo: https://github.com/Graphify-Labs/graphify.
 
 ```powershell
 uv tool install graphifyy

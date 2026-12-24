@@ -17,7 +17,7 @@
 param(
     [switch]$List,
     [string[]]$Ids,
-    [ValidateSet('default', 'research', 'design', 'launch', 'video', 'business', 'parked')][string]$Tier,
+    [ValidateSet('default', 'research', 'design', 'launch', 'video', 'business', 'tools', 'parked')][string]$Tier,
     [ValidateSet('web', 'mobile', 'desktop', 'backend', 'video', 'writing', 'launch')][string]$For,
     [string]$Project,
     [switch]$Update,
@@ -94,6 +94,11 @@ function Test-SkillInstalled([string]$App, [string]$Destination, [string]$Source
     if ($App -ne 'agy') { return (Test-AgentKitSamePath (Get-AgentKitLinkTarget $Destination) $Source) }
     return ((Test-VendorStub $Destination $Source) -and
         (Test-Path -LiteralPath (Join-Path $Destination 'SKILL.md') -PathType Leaf))
+}
+
+# For -List: a copy the user installed another way counts as present, so agents do not offer it again.
+function Test-SkillPresent([string]$App, [string]$Name, $Entry) {
+    return (Test-Path -LiteralPath (Join-Path (Join-Path (Get-SkillsDir $App $Entry) $Name) 'SKILL.md') -PathType Leaf)
 }
 
 function Move-ToBackup([string]$Path, [string]$Label) {
@@ -184,6 +189,14 @@ if ($List) {
     }
     foreach ($entry in $selected) {
         $status = if ($entry.scope -eq 'project' -and -not $projectPath) { 'check with -Project' }
+        elseif ($entry.command) { if (Get-Command $entry.command -ErrorAction SilentlyContinue) { 'yes' } else { 'no' } }
+        elseif ($entry.skillNames) {
+            $states = foreach ($app in $apps) {
+                $missing = @($entry.skillNames | Where-Object { -not (Test-SkillPresent $app $_ $entry) })
+                "$app=$(if ($missing.Count) { 'no' } else { 'yes' })"
+            }
+            $states -join ' '
+        }
         else {
             $linkApps = @(Get-SkillApps $entry)
             $states = foreach ($app in $apps) {
@@ -191,8 +204,7 @@ if ($List) {
                     $plugin = $plugins | Where-Object { $_.id -eq $entry.pluginId } | Sort-Object enabled -Descending | Select-Object -First 1
                     $state = if ($null -eq $plugins) { 'unknown' } elseif (-not $plugin) { 'no' } elseif ($plugin.enabled) { 'yes' } else { 'disabled' }
                 } elseif ($app -in $linkApps) {
-                    $skillsDir = Get-SkillsDir $app $entry
-                    $missing = @(Get-SkillPaths $entry | Where-Object { -not (Test-SkillInstalled $app (Join-Path $skillsDir $_.Name) $_.Source) })
+                    $missing = @(Get-SkillPaths $entry | Where-Object { -not (Test-SkillPresent $app $_.Name $entry) })
                     $state = if ($missing.Count) { 'no' } else { 'yes' }
                 } else { $state = 'n/a' }
                 "$app=$state"

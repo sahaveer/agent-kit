@@ -172,7 +172,7 @@ function New-AgentKitRun {
     foreach ($k in $Meta.Keys) { $m[$k] = $Meta[$k] }
     Write-AgentKitText (Join-Path $runDir 'meta.json') ($m | ConvertTo-Json)
 
-    $prompt = "Your task brief is in the file $briefPath . Read it fully and carry it out with $Dir as the working directory. Do not git commit or push. End with the final message the brief asks for."
+    $prompt = "Assigned agent-kit worker. Never delegate or update shared orchestration logs. Your task brief is in the file $briefPath . Read it fully and carry it out with $Dir as the working directory. Do not git commit or push. End with the final message the brief asks for."
     return [pscustomobject]@{
         RunDir     = $runDir
         BriefPath  = $briefPath

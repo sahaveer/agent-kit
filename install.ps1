@@ -345,14 +345,16 @@ foreach ($app in $Apps) {
 $coreFile = Join-Path (Get-AgentKitDataPath Memory $cfg) 'core.md'
 $coreShown = ConvertTo-AgentKitDisplayPath $coreFile
 $kitShown = ConvertTo-AgentKitDisplayPath (Join-Path $kit 'kit')
+# powershell -File does not expand ~, so commands use $HOME.
+$kitRun = $kitShown -replace '^~', '$HOME'
 # This block loads in every session of every app. Keep it to triggers and pointers; detail belongs in a skill or its references.
-$orchPara = 'For any project or multi-part coding task, use the `orchestrate` skill: it plans, routes work to the enabled apps, verifies, and keeps `HANDOFF.md`, `docs/DEVLOG.md` and the shared lessons current. When the user starts a new project or app, open it first, before any other skill: its project-start step checks the must-have skills for that project type and begins with grilling.'
+$orchPara = 'On the first project request and each new task, automatically use `orchestrate` to choose the lead and worker models at medium effort where supported and dispatch useful independent work to available apps. Respect overrides. Assigned workers never delegate. Keep replies brief. For new projects open it first for skill checks and grilling. Maintain HANDOFF.md, docs/DEVLOG.md and shared lessons.'
 if (-not (Test-AgentKitSamePath $kit $defaultKit)) {
     $orchPara += " Kit home is ``$(ConvertTo-AgentKitDisplayPath $kit)`` (not the default ~/.agents)."
 }
 $orchPara += "`n`n## Project requirements and regression checks`nRecord every user request and correction in the project's ``docs/REQUIREMENTS.md``. Create it before coding and read it before every change. Only the user can supersede an entry. Before completion, verify the change against all active entries, including past fixes, and report any you could not verify. When creating or editing that file, read ``$kitShown/skills/orchestrate/references/requirements.md``."
 $orchPara += "`n`n## App design`nWhen a request builds or changes anything with a user interface (web app, page, dashboard, desktop GUI, Android, iOS, Expo, Flutter), load the ``app-design`` skill in the first message, together with ``brainstorming`` or ``orchestrate``, even if the user does not mention design. Skip it for work with no screen."
-$skillsPara = "## Skills (agent-kit)`nUse progressive disclosure: choose by short description, open a skill's full text only when the task needs it, and open its references only when a step calls for them. Never read skills in bulk or in advance. If no installed skill fits, list the catalog's one-line summaries with ``powershell -NoProfile -File $kitShown/tools/install-skills.ps1 -List``, then install only the match with ``-Ids <id>`` (project-scope skills also need ``-Project <dir>``) and tell the user in one line. Installed but disabled Claude plugin: ``claude plugin enable <pluginId> --scope project``. Not in the catalog: ask the user and read its repo first."
+$skillsPara = "## Skills (agent-kit)`nUse progressive disclosure: choose by short description, open a skill's full text only when the task needs it, and open its references only when a step calls for them. Never read skills in bulk or in advance. If no installed skill fits, list the catalog's one-line summaries with ``powershell -NoProfile -ExecutionPolicy Bypass -File `"$kitRun/tools/install-skills.ps1`" -List``, then say what the match adds and ask before installing it with ``-Ids <id>`` (project-scope skills also need ``-Project <dir>``). Never install without a yes. Installed but disabled Claude plugin: offer ``claude plugin enable <pluginId> --scope project``. Not in the catalog: ask the user and read its repo first."
 foreach ($app in $Apps) {
     $rules = Expand-AgentKitPath $cfg.apps.$app.rulesFile
     if ($app -eq 'claude') {

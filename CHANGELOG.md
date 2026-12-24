@@ -5,6 +5,7 @@ All notable changes are listed here. Dates are YYYY-MM-DD.
 ## Unreleased
 
 ### Added
+- Ticket workflow in `orchestrate`: the settled plan becomes tickets with owner, model, effort, files, dependencies and check; only the lead closes a ticket; a user change reopens only affected tickets. `run-codex.ps1` no longer hangs when stdin is left open. Video phase P1 now uses the standard lead.
 - Must-have and useful skills per project type (`install-skills.ps1 -List -For <type>`), checked at project start, with grill-me first for every project. Impeccable and Material 3 joined the catalog.
 - Progressive disclosure for skills: shorter global rules block, `orchestrate` detail moved to `references/`, and one-line catalog summaries in `install-skills.ps1 -List`.
 - Recommended third-party skill catalog and installer with dry runs, revision tracking, project-scoped links, and an optional default tier during setup.
@@ -24,3 +25,5 @@ All notable changes are listed here. Dates are YYYY-MM-DD.
 
 ### Fixed
 - Rules-file marker block now uses the file's dominant line ending (no mixed CRLF/LF).
+- 2026-12-21 R9 automatic project routing and worker delegation guards. See docs/DEVLOG.md.
+2026-12-21 Added adaptive lead and worker recommendations across projects with medium defaults and video phase support.

@@ -43,7 +43,8 @@ $codexArgs += $run.Prompt
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $ErrorActionPreference = 'Continue'
-& $cli @codexArgs 2> $run.StderrPath | Out-File -LiteralPath $eventsPath -Encoding utf8
+# Empty pipeline input closes stdin. Without it codex waits forever when the caller leaves stdin open (Git Bash, 2026-12-24).
+@() | & $cli @codexArgs 2> $run.StderrPath | Out-File -LiteralPath $eventsPath -Encoding utf8
 $code = $LASTEXITCODE
 $sw.Stop()
 

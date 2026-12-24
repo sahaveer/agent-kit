@@ -22,6 +22,20 @@ Files (read only what the step needs):
 - `references/project-start.md` - skill check and grilling for a new project. `references/requirements.md` - how to keep `docs/REQUIREMENTS.md`. `references/features.md` - how to write `docs/FEATURES.md`. Paths are relative to this skill's real folder.
 - `scripts/run-codex.ps1`, `scripts/run-agy.ps1`, `scripts/run-claude.ps1` - headless runners. Each writes a run folder under `KIT/runs/` with brief, result and logs. Model and effort default to `config.json`.
 
+## Automatic model selection
+
+Assigned workers skip routing and perform only their brief. Otherwise select the lead before planning on the first request, after reading handoff context on resume, and at every phase boundary. Reassess each independent task separately. Use the current decision, not elapsed project time. Move directly up or down as needed. Explicit user choices win.
+
+Run this read-only helper yourself from any project, substituting the host and complexity. Use the configured kit home if set.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME/.agents/kit/skills/orchestrate/scripts/route.ps1" -Lead codex -Complexity standard
+```
+
+Lead values are claude, codex and agy. Choose routine, standard or complex per section 2. For video-routing projects only, pass -VideoPhase P1 through P7 instead, plus -Complexity for a saved or inferred override. Pass -PinnedModel for an explicit lead pin. Gemini uses the medium variant across tiers unless configured otherwise. Higher effort is optional for exceptional difficulty or repeated failure. Omit unsupported effort controls.
+
+Use returned candidates for section 2 after quota and model checks. If the helper cannot run, apply the same policy from config and roster. A candidate is not a confirmed switch. If a different lead would help but switching is unavailable, briefly recommend it and continue with the current lead and appropriate workers. Never start a nested interactive session.
+
 ## Project start
 
 New project or app, or a first session in one with no `docs/REQUIREMENTS.md`: read `references/project-start.md` and follow it before planning or code. It checks the must-have skills for the project type, then starts with grilling. Skip it when resuming, and for small changes.
@@ -42,18 +56,45 @@ Read `docs/REQUIREMENTS.md` before planning and before every change, and check t
 
 ## 1. Stage
 
-1. Split the work into tasks: one outcome each, files/area touched, how to verify.
-2. Mark dependencies. Tasks touching the same files never run in parallel.
-3. Before dispatching more than one task, show the user the plan with worker/model/effort per task.
-4. Write the plan into `HANDOFF.md` (format below).
+Settle the plan first, then turn it into tickets. Decide everything a ticket needs before any work starts, so no worker has to guess.
 
-## 2. Route
+1. Split the work into tickets: one outcome each. Settle open choices with the user before issuing the tickets that depend on them.
+2. Fill in every field:
+   - `ID`: `T1`, `T2`... Never reuse an ID.
+   - `Outcome`: one line.
+   - `Owner`: self, codex, agy or claude (a subagent, or the runner when Claude is not the lead).
+   - `Model / effort`: an exact model id from `roster.md`, chosen for this ticket (section 2). Medium effort by default.
+   - `Files`: what it may touch.
+   - `Needs`: tickets that must be done first, or `-`.
+   - `Done means`: the check the lead will run.
+   - `Status`: `todo`, `running`, `review`, `done`, `redo`, `blocked` or `dropped`.
+3. Tickets touching the same files never run in parallel.
+4. Write the tickets into `HANDOFF.md` (section 7). Before dispatching more than one, show the user the table, unless project rules ask for shorter replies.
+5. Issue every ticket whose `Needs` are done. The brief (section 3) is the ticket plus its context. Tickets for `self` follow the same steps, including the check.
+
+Work smaller than its brief needs no ticket: do it directly.
+
+### When the user changes something
+
+1. Compare the change with the ticket table. Name the tickets it touches and every ticket that needs them.
+2. Not started: edit the ticket. Running: stop it if its result would be useless, otherwise let it finish and mark it `redo`. Done: mark it `redo`, or add a new ticket for a new outcome.
+3. Leave all other tickets and their checked results alone. Record the change in `docs/REQUIREMENTS.md`.
+4. Choose owner and model again only for the changed tickets. If the change alters the goal or most tickets, settle the plan again instead of patching it.
+
+## 2. Route automatically
+
+On the first project request, resume or change of task, apply this without a command. Opening an idle folder authorizes no work. Assigned workers only complete their brief and report evidence. Never dispatch from a worker.
+
+1. Infer the next decision from the request and handoff. Respect explicit choices and project routing rules. Use medium effort where supported. Routine intake and mechanical edits suit Haiku or the roster's fast coder. Normal work suits Sonnet or the default coder. Reserve Opus or the strongest coder for difficult architecture, ambiguity or failed attempts. Use the visual specialist for image review. Choose again when complexity drops.
+2. Select the lead via host controls only when available. If pinned or switching is unavailable, retain the session and send the substantive task to the best available model. Never rewrite global model settings per task or claim an unverified switch.
+3. Check enabled apps, executable availability and quota before dispatch. Explicitly pass the chosen model and medium effort (medium model variant for agy). Use each available app for a useful distinct slice when the work warrants it. For example split implementation, tests and independent review. Keep tiny tasks local. Avoid duplicate runs and unnecessary context. Share only authorized minimum inputs.
+4. Dispatch with the runners below, verify results and record actual assignments in the handoff. If unavailable, denied or limited, respect restrictions and reassign unfinished work or finish locally. Report blockers briefly.
 
 Use the routing table in `roster.md`, adjusted by recent learnings.
 - Skip workers disabled in `config.json` or marked `enabled: no` in `roster.md`. Never call your own app as an external worker; use your app's built-in subagents instead if it has them.
 - Check quota before dispatching (roster says how). Low quota: reroute, tell the user.
 - Reviewer differs from author.
-- Start at the lowest allowed effort. Escalate only after a failed attempt, and log it.
+- Default to medium over historical effort suggestions. Log any escalation after failure.
 - Keep for yourself: planning, design decisions, work needing this conversation's context, final review, user summaries, tasks smaller than their brief.
 
 ## 3. Brief
@@ -76,7 +117,7 @@ $s = Join-Path $kit 'kit\skills\orchestrate\scripts'
 
 ## 5. Verify
 
-Read `result.md`, then the real diff, then run the "done means" checks yourself. Outcome: `pass`, `fixed` (you patched small issues), `redo` (correction brief, same or stronger model), `fail` (do it yourself or reroute). Update `HANDOFF.md` and append to `docs/DEVLOG.md` (section 8).
+A finished worker moves its ticket to `review`, never to `done`. Only the lead sets `done`. Read `result.md`, then the real diff or output file, then run the ticket's "done means" check yourself. A worker's own claim that it passed is not proof. Check that it stayed inside its files. Outcome: `pass`, `fixed` (you patched small issues), `redo` (correction brief, same or stronger model), `fail` (do it yourself or reroute). Update `HANDOFF.md` and append to `docs/DEVLOG.md` (section 8).
 
 ## 6. Git
 
@@ -93,7 +134,7 @@ Lets any app (or a fresh session) resume. Overwrite, do not append; keep under ~
 Updated: <date> by <app>
 Goal: <one line>
 Branch: <branch> (<ahead/behind>), uncommitted: <files or none>
-| # | Task | Worker/model/effort | Status | Run folder |
+| ID | Outcome | Owner | Model / effort | Files | Needs | Done means | Status | Run folder |
 Next step: <one line>
 Blockers / decisions for user: <...>
 Tried and failed: <approach - why>   (short summary; full history is appended to docs/DEVLOG.md)

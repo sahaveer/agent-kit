@@ -103,8 +103,25 @@ Sandbox blocked GitHub. Approved CLI access confirmed metadata changes. Cloudvee
 
 ### 2026-12-21 | claude | Personal skills shared across all three apps
 - Before: archify and archify-pr were only in Claude, product-launch only in Codex, universal-downloader only in agy.
-- Decision: a private `KIT/skills` folder instead of catalog entries. product-launch and universal-downloader are personal and must not go in the public repo. archify's upstream repo is about 1.7 GB, so the existing 25 MB copy is reused instead of a clone.
+- Decision: a private `KIT/skills` folder instead of catalog entries. product-launch and universal-downloader are personal and must not go in the public repo. archify's existing 25 MB copy is reused. (Corrected 2026-12-21: the 1.7 GB upstream size includes history; the kit's shallow clone is about 165 MB, so archify is now in the catalog too.)
 - Tried: install.ps1 builds its skill list from the kit skills plus every `KIT/skills/<name>` with a `SKILL.md`; links into that folder count as kit-owned. uninstall.ps1 removes those links and stubs and keeps the skills.
 - Result: worked. 18 offline tests pass, and a real install made 8 junctions and 4 agy stubs; every app now sees all four `SKILL.md` files.
 - Note: archify no longer updates from upstream. To update, replace `KIT/skills/archify` and `archify-pr` with a newer release.
 - Tags: skills, personal skills, install
+
+### 2026-12-21 | claude | Project start recommends skills and asks first
+- Added skillspector, graphify and archify to the catalog in a new `tools` tier. The project-start step, the global rule and app-design now ask before installing or enabling anything.
+- `-List` now counts a skill installed another way as present, so it is not offered again.
+- Failed first: a fresh Codex session offered nothing. `powershell -File` does not expand `~`, and the default Windows execution policy blocked the script. The commands now use `$HOME` and `-ExecutionPolicy Bypass`, and the guide has a fallback when the list cannot run.
+- Result: worked. 18 offline tests pass. Fresh Claude (Sonnet) and Codex sessions offered the missing skills and installed nothing. In the Claude trial the headless permissions blocked the script and it used the fallback.
+- Not checked: agy, a real install after a yes, and a SkillSpector scan.
+- Tags: skills, project start, skillspector, graphify, archify, execution policy
+
+### 2026-12-21 | Codex | R9
+Global managed instructions and install.ps1 now trigger skills/orchestrate/SKILL.md automatically on project requests. lib/AgentKit.psm1 and run-agy.ps1 mark file and inline briefs as worker-only. Host selection precedes skill loading, so fixed leads delegate. Verified all three installed rules, inspected both prompts and passed 18 offline tests including tests/run-tests.ps1 global rule checks. No live worker calls.
+
+### 2026-12-21 | R9 adaptive model selection
+Added route.ps1 with tier overrides, lead pins and availability filtering. Changed installed and template Gemini defaults to medium. Verified three managed rules and live candidate discovery. Sandbox denied mklink /J, rerun outside passed all 20 offline tests. Compared seven phases against the video launcher offline. No live delegation or desktop switch tested.
+
+### 2026-12-24 | Claude | R10 tickets and Codex stdin hang
+Failed: `run-codex.ps1` started from Git Bash hung 3 of 3 times at "Reading additional input from stdin". It worked from PowerShell, and `codex exec ... - < brief.md` worked from Git Bash. Fix: pipe an empty array into the CLI (`@() | & $cli ...`), which closes stdin. Verified live from Git Bash with stdin held open. Decision: tickets live in the `HANDOFF.md` table instead of a separate file or tool, so any app can resume them.

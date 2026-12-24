@@ -12,6 +12,7 @@
       "enabled": true,
       "cli": "claude",
       "defaultModel": "sonnet",
+      "routing": { "routine": "haiku", "complex": "opus" },
       "defaultEffort": "medium",
       "defaultMode": "acceptEdits"
     },
@@ -19,6 +20,7 @@
       "enabled": true,
       "cli": "codex",
       "defaultModel": "gpt-6.2-sol",
+      "routing": { "routine": "gpt-6-luna", "complex": "gpt-6.2-astra" },
       "defaultEffort": "medium",
       "defaultSandbox": "workspace-write",
       "ephemeral": true
@@ -26,7 +28,7 @@
     "agy": {
       "enabled": true,
       "cli": "agy",
-      "defaultModel": "gemini-4-hydrogen-high",
+      "defaultModel": "gemini-4-hydrogen-medium",
       "defaultMode": "accept-edits",
       "showQuotaBeforeRun": true,
       "lowWeeklyQuotaPercent": 15

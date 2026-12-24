@@ -303,7 +303,7 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
     }
     Invoke-Test 'Recommended skills catalog fields and methods' {
         $entries = Get-Content -LiteralPath (Join-Path $source 'config\skills.json') -Raw | ConvertFrom-Json
-        Assert ($entries.Count -eq 12) 'Expected the twelve catalog entries'
+        Assert ($entries.Count -eq 15) 'Expected the fifteen catalog entries'
         Assert (@($entries.id | Sort-Object -Unique).Count -eq $entries.Count) 'Duplicate catalog id'
         foreach ($entry in $entries) {
             foreach ($field in 'id', 'name', 'summary', 'repo', 'license', 'cost', 'tier', 'method', 'scope') {
@@ -317,7 +317,7 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
             Assert ($entry.id -match '^[a-z0-9]+(?:-[a-z0-9]+)*$') "Invalid id: $($entry.id)"
             Assert ($entry.repo -match '^https://github\.com/[\w.-]+/[\w.-]+$') "Invalid repo for $($entry.id)"
             Assert ($entry.cost -in 'free', 'free-limited', 'paid') "Invalid cost for $($entry.id)"
-            Assert ($entry.tier -in 'default', 'research', 'design', 'launch', 'video', 'business', 'parked') "Invalid tier for $($entry.id)"
+            Assert ($entry.tier -in 'default', 'research', 'design', 'launch', 'video', 'business', 'tools', 'parked') "Invalid tier for $($entry.id)"
             Assert ($entry.scope -in 'user', 'project') "Invalid scope for $($entry.id)"
             switch ($entry.method) {
                 note { Assert ($entry.hint -is [string] -and $entry.hint.Trim()) "Missing hint for $($entry.id)" }
@@ -363,20 +363,68 @@ Add-Content -LiteralPath (Join-Path $env:AGENT_KIT_TEST_CASE 'schedule.log') -Va
             $expected = if ($name -eq 'grilling') { 'yes' } else { 'no' }
             Assert ($after.Output -match "(?m)^grill-me \| must \| .*codex=$expected agy=no") "Wrong status after linking $name"
         }
+        Assert ($web.Output -match '(?m)^skillspector \| useful \| .*installed: (yes|no) \|' -and $web.Output -match '(?m)^graphify \| useful \| .*codex=no agy=no') 'Tool entries do not show their status'
+        Write-AgentKitText (Join-Path $env:USERPROFILE '.codex\skills\graphify\SKILL.md') '# Skill'
+        Write-AgentKitText (Join-Path $env:USERPROFILE '.codex\skills\archify\SKILL.md') '# Skill'
+        Write-AgentKitText (Join-Path $env:USERPROFILE '.codex\skills\archify-pr\SKILL.md') '# Skill'
+        $own = Invoke-Script $script @('-List', '-For', 'backend')
+        foreach ($id in 'graphify', 'archify') { Assert ($own.Output -match "(?m)^$id \| useful \| .*codex=yes agy=no") "$id installed another way is offered again" }
+        $hint = Invoke-Script $script @('-Ids', 'skillspector,graphify')
+        Assert-Exit $hint 0
+        Assert ($hint.Output -match 'uv tool install --python 3\.13 skillspector' -and $hint.Output -match 'uv tool install graphifyy') 'Tool entries do not print install commands'
+        $guide = [IO.File]::ReadAllText((Join-Path $source 'skills\orchestrate\references\project-start.md'))
+        Assert ($guide -match 'Never install, enable or download anything before the user says yes') 'Project start no longer asks before installing'
         $plan = Invoke-Script $script @('-Ids', 'impeccable', '-DryRun')
         Assert-Exit $plan 0
         Assert ($plan.Output.Contains('impeccable\.agents\skills\impeccable')) 'Impeccable skill folder was not accepted'
         Assert ((Invoke-Script $script @('-For', 'web')).Code -ne 0) '-For without -List must fail'
     }
+    Invoke-Test 'Model routes follow all seven video phases and explicit choices' {
+        $route = Join-Path $source 'skills/orchestrate/scripts/route.ps1'
+        foreach ($i in 1..7) {
+            $expected = if ($i -in 6,7) { 'haiku' } else { 'sonnet' }
+            $lead = & $route -Lead claude -VideoPhase "P$i" | Where-Object role -eq lead
+            Assert ($lead.model -eq $expected -and $lead.effort -eq 'medium') "Wrong P$i route"
+        }
+        $lead = & $route -Lead claude -VideoPhase P7 -Complexity complex | Where-Object role -eq lead
+        Assert ($lead.model -eq 'opus') 'Complexity override lost'
+        $lead = & $route -Lead codex -Complexity complex -PinnedModel fixed -Unavailable claude,agy
+        Assert (@($lead).Count -eq 1 -and $lead.model -eq 'fixed') 'Pin or exclusion lost'
+    }
+
+    Invoke-Test 'Codex runner closes stdin when the caller leaves it open' {
+        $runner = [IO.File]::ReadAllText((Join-Path $source 'skills/orchestrate/scripts/run-codex.ps1'))
+        Assert ($runner -match '@\(\) \| & \$cli @codexArgs') 'Codex runner can hang on open stdin'
+    }
+    Invoke-Test 'Plans become tickets with owner, model and check' {
+        $skill = [IO.File]::ReadAllText((Join-Path $source 'skills/orchestrate/SKILL.md'))
+        $handoff = [IO.File]::ReadAllText((Join-Path $source 'templates/HANDOFF.md'))
+        $header = '| ID | Outcome | Owner | Model / effort | Files | Needs | Done means | Status | Run folder |'
+        Assert ($skill.Contains($header) -and $handoff.Contains($header)) 'Ticket table differs between skill and template'
+        Assert ($skill -match 'Only the lead sets `done`' -and $skill -match '### When the user changes something') 'Ticket check or change rule missing'
+    }
+
+    Invoke-Test 'Codex steps down and Gemini uses embedded medium' {
+        $route = Join-Path $source 'skills/orchestrate/scripts/route.ps1'
+        foreach ($tier in 'complex','standard','routine') {
+            $lead = & $route -Lead codex -Complexity $tier | Where-Object role -eq lead
+            $expected = @{routine='gpt-6-luna';standard='gpt-6.2-sol';complex='gpt-6.2-astra'}[$tier]
+            Assert ($lead.model -eq $expected -and $lead.effort -eq 'medium') "Wrong Codex $tier"
+            $lead = & $route -Lead agy -Complexity $tier | Where-Object role -eq lead
+            Assert ($lead.model -like '*-medium' -and $lead.effort -eq 'embedded') "Wrong Gemini $tier"
+        }
+    }
+
     Invoke-Test 'Global rules stay short, match across apps and point to on-demand detail' {
         $blocks = foreach ($app in 'claude', 'codex', 'agy') {
             Assert-Exit (Invoke-Install $app) 0
             $file = @{ claude = '.claude\CLAUDE.md'; codex = '.codex\AGENTS.md'; agy = '.gemini\config\GEMINI.md' }[$app]
             $text = [IO.File]::ReadAllText((Join-Path $env:USERPROFILE $file))
             $block = [regex]::Match($text, '(?s)<!-- agent-kit:begin -->.*<!-- agent-kit:end -->').Value
+            Assert ($block.Contains('automatically use') -and $block.Contains('medium effort') -and $block.Contains('Assigned workers never delegate')) "$app missing automatic routing"
             Assert ($block.Length -gt 0 -and $block.Length -lt 2400) "$app rules block is $($block.Length) characters; move detail into a skill"
             [regex]::Match($block, '(?s)## Project requirements.*?(?=\r?\n\r?\n)').Value
-            Assert ($block -match 'Use progressive disclosure' -and $block -match 'docs/REQUIREMENTS\.md' -and $block -match 'past fixes' -and $block -match 'load the `app-design` skill in the first message') "$app rules block lost a rule"
+            Assert ($block -match 'Use progressive disclosure' -and $block -match 'docs/REQUIREMENTS\.md' -and $block -match 'past fixes' -and $block -match 'Never install without a yes' -and $block -match 'ExecutionPolicy Bypass -File "\$HOME/' -and $block -match 'load the `app-design` skill in the first message') "$app rules block lost a rule"
         }
         Assert (@($blocks | Sort-Object -Unique).Count -eq 1 -and $blocks[0]) 'Requirements rules differ between apps'
         $skill = Join-Path $source 'skills\orchestrate'

@@ -24,10 +24,10 @@ One skill leads the visual direction. Others are reference only, because competi
 
 Names are skill names. In Claude, a plugin skill has a prefix: `impeccable:impeccable`, `material-3:material-3`, `modern-web-guidance:modern-web-guidance`. Other skills live in the app's skills folder or in a `.agents/skills/<name>/SKILL.md` folder of the project or its parent folders.
 
-Lead skill missing:
-- Claude plugin installed but disabled: run `claude plugin enable <pluginId> --scope project` (`impeccable@impeccable`, `material-3@material-3-skill`) and tell the user in one line. It loads in the next session; for this one, read the plugin's `SKILL.md` from its install folder.
-- Not installed: install it from the agent-kit catalog (`install-skills.ps1 -Ids impeccable` or `material-3`) and tell the user in one line.
-- Cannot install: say so and follow this skill without it.
+Lead skill missing: say what it adds and ask before installing or enabling it. Ask once per project, together with any other setup question, and note a no in `HANDOFF.md`.
+- Claude plugin installed but disabled: on yes, run `claude plugin enable <pluginId> --scope project` (`impeccable@impeccable`, `material-3@material-3-skill`). It loads in the next session; for this one, read the plugin's `SKILL.md` from its install folder.
+- Not installed: on yes, install it from the agent-kit catalog (`install-skills.ps1 -Ids impeccable` or `material-3`).
+- User says no, or it cannot be installed: follow this skill without it, and do the finish check yourself.
 
 Charts or dashboards: also load `dataviz` when available. Palette or font ideas: `ui-ux-pro-max`, as reference.
 

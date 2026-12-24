@@ -259,5 +259,63 @@
       "skills/viral-instagram-reels",
       "skills/viral-tiktok-content"
     ]
+  },
+  {
+    "id": "skillspector",
+    "name": "NVIDIA SkillSpector",
+    "summary": "Scan a third-party skill for malicious code and prompt injection before installing it.",
+    "projects": {
+      "any": "useful"
+    },
+    "repo": "https://github.com/NVIDIA/SkillSpector",
+    "license": "Apache-2.0",
+    "cost": "free",
+    "tier": "tools",
+    "scope": "user",
+    "method": "note",
+    "command": "skillspector",
+    "hint": "Command line tool, needs uv. Install: uv tool install --python 3.13 skillspector   Use: skillspector scan <folder or GitHub URL> --no-llm"
+  },
+  {
+    "id": "graphify",
+    "name": "Graphify",
+    "summary": "Map a codebase into a graph agents can query; also used to write docs/FEATURES.md.",
+    "projects": {
+      "web": "useful",
+      "mobile": "useful",
+      "desktop": "useful",
+      "backend": "useful"
+    },
+    "repo": "https://github.com/Graphify-Labs/graphify",
+    "license": "Apache-2.0",
+    "cost": "free",
+    "tier": "tools",
+    "scope": "user",
+    "method": "note",
+    "skillNames": [
+      "graphify"
+    ],
+    "hint": "Command line tool plus a skill, needs uv. Install: uv tool install graphifyy   Then register it per app: graphify install (Claude), graphify install --platform codex, graphify antigravity install (agy)"
+  },
+  {
+    "id": "archify",
+    "name": "Archify",
+    "summary": "Architecture, workflow, sequence and data diagrams as interactive HTML, plus PR walkthroughs.",
+    "projects": {
+      "web": "useful",
+      "mobile": "useful",
+      "desktop": "useful",
+      "backend": "useful"
+    },
+    "repo": "https://github.com/tt-a1i/archify",
+    "license": "Apache-2.0",
+    "cost": "free",
+    "tier": "tools",
+    "scope": "user",
+    "method": "skills",
+    "skillDirs": [
+      "archify",
+      "archify-pr"
+    ]
   }
 ]
